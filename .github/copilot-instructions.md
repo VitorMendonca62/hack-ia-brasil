@@ -5,10 +5,10 @@ Leia o [`AGENTS.md`](../AGENTS.md) primeiro: ele é a fonte de verdade. Este arq
 ## Regras que nunca podem ser quebradas
 
 1. **Sem fonte, sem achado.** Todo `Achado` e todo `Alerta` têm `fontes: list[Fonte]` com `{registro_id, trecho}`, e cada fonte precisa passar em `prontuario.trecho_existe(paciente_id, registro_id, trecho)`. Não sugira código que pule essa checagem.
-2. **O LLM fica só no backend:** o Gemini é chamado apenas por `backend/llm.py` (`gerar_json`), e a chave `GEMINI_API_KEY` vem do `.env` na raiz. Nunca a coloque no frontend, em código ou em log.
+2. **O LLM fica só no backend:** a OpenAI é chamado apenas por `backend/llm.py` (`gerar_json`), e a chave `OPENAI_API_KEY` vem do `.env` na raiz. Nunca a coloque no frontend, em código ou em log.
 3. **Só dados sintéticos**, em `data/pacientes/`.
 4. **A IA rascunha e o médico assina:** registros gerados por IA saem com `status="rascunho"`.
-5. **O contrato fica em `backend/contrato.py`.** Mudou? Atualize também os mocks, o `frontend/src/api.js` e os `docs/03` e `docs/04`.
+5. **O contrato v1 está congelado** (`AGENTS.md`, implementado em `backend/contrato.py`). Mudanças só com o OK da Gabi e do A.
 6. **Commits sem atribuição a IA:** não adicione `Co-Authored-By` nem outra linha de atribuição a agentes.
 
 ## Onde cada coisa vive

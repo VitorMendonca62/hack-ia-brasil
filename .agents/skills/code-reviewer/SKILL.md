@@ -14,10 +14,10 @@ description: Faz a revisão técnica das mudanças do Hack IA Brasil antes de co
 3. **Bloqueie por padrão** nestes casos:
    - divergência da spec;
    - erro de arquitetura;
-   - mudança em `contrato.py`, nas rotas ou no `api.js` sem atualizar os mocks e os docs;
+   - mudança no contrato v1 congelado sem o OK da Gabi e do A;
    - lint quebrado ou build quebrado;
    - **um caminho em que achado ou alerta chegue ao frontend sem passar por `trecho_existe()`**;
-   - **exposição da `GEMINI_API_KEY`** ou commit do `.env`;
+   - **exposição da `OPENAI_API_KEY`** ou commit do `.env`;
    - chamada ao LLM fora de `llm.py`;
    - linha `Co-Authored-By` ou outra atribuição a IA nos commits.
 4. Ligue cada divergência a uma seção de `docs/` ou do `AGENTS.md`.
@@ -35,11 +35,11 @@ description: Faz a revisão técnica das mudanças do Hack IA Brasil antes de co
 3. Leia todos os arquivos novos e alterados.
 4. Valide:
    - Alinhamento com a spec.
-   - Donos (§4 do `AGENTS.md`): o arquivo de outra parte só foi tocado se o plano previa.
+   - Donos (tabela "Quem é dono de quê" do `AGENTS.md`): o arquivo de outra parte só foi tocado se o plano previa.
    - Fluxo: as rotas continuam finas e o LLM só é chamado em `llm.py`.
    - Regras (`docs/02`): fonte literal, gravidade, limite de alertas, rascunho.
-   - Contrato (`docs/03`, `docs/04`): `contrato.py`, mocks, `api.js` e a tabela de Endpoints do README estão em sincronia.
-   - Fallback: o mock ainda funciona se o Gemini falhar.
+   - Contrato: os modelos, endpoints e props batem com o contrato v1 do `AGENTS.md`.
+   - Fallback: o mock ainda funciona se a OpenAI falhar.
    - Segurança: nenhum segredo no diff e nenhum dado real.
 5. Rode as checagens:
    ```bash

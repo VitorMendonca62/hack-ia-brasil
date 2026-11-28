@@ -1,48 +1,27 @@
 ---
 name: hackia-architecture
-description: Responde dúvidas de arquitetura do Hack IA Brasil — onde criar arquivos, quem é o dono de cada módulo, como funciona o fluxo prontuário → agentes → síntese e como mudar o contrato.
+description: Responde dúvidas de arquitetura do Hack IA Brasil, como onde criar arquivos, quem é dono de cada um, como funciona o fluxo prontuário → agentes → síntese e o que o contrato v1 permite.
 ---
 
 # Arquitetura — Hack IA Brasil
 
-**Persona:** especialista na arquitetura do Hack IA Brasil.
+**Persona:** especialista na arquitetura do projeto.
 
-## Fonte de verdade (em ordem de prioridade)
-
-1. O código-fonte (`backend/`, `frontend/src/`) e o comentário `dono:` na primeira linha de cada arquivo.
-2. O `AGENTS.md`.
-3. O `.github/copilot-instructions.md`.
-4. O `docs/01-visao-geral-arquitetura.md`.
-5. Os `docs/02`, `03` e `04`, conforme a pergunta.
-
-## Mapa arquitetural
-
-| Arquivo | Responsabilidade | Dono |
-|---|---|---|
-| `backend/main.py` | App, CORS e registro dos routers | A |
-| `backend/contrato.py` | Todos os modelos Pydantic | A |
-| `backend/prontuario.py` | Carrega `data/pacientes/`, rotas de prontuário e `trecho_existe()` | A |
-| `backend/llm.py` | `gerar_json(prompt, schema)`: o único ponto de chamada ao Gemini | B |
-| `backend/agentes.py` + `prompts/` | Um agente por chamada (`/pacientes/{id}/agentes/{agente}`) | B |
-| `backend/sintese.py` | Achados → alertas + `NotaIPASS` | C |
-| `backend/transcricao.py` | Áudio → texto | C (E depois do checkpoint) |
-| `data/pacientes/` | Prontuários sintéticos | A |
-| `data/mocks/` | Achados de exemplo | B |
-| `frontend/src/api.js` | Uma função por endpoint | A |
-| `App.jsx`, `Prontuario.jsx`, `estilos.css` | Layout e linha do tempo | A |
-| `PainelEquipe.jsx`, `Alerta.jsx` | Painel dos agentes e destaque das fontes | B |
-| `NotaPassagem.jsx`, `Ditar.jsx` | Nota I-PASS e ditado | C |
+## Fonte de verdade (em ordem)
+1. O código-fonte.
+2. O `AGENTS.md`: contrato v1, endpoints, funções compartilhadas, props, donos e gabarito.
+3. O seu arquivo em `docs/tasks/`.
+4. Os `docs/01-04`, que são resumos.
 
 ## Regras de orientação
-
-- **Novo agente?** Adicione o nome em `contrato.NomeAgente` e em `agentes.AGENTES`, crie `prompts/<nome>.md` e reutilize `llm.gerar_json`. Isso é uma mudança de contrato: siga o §6 do `AGENTS.md`.
-- **Nova regra de alerta?** Se for uma regra de prompt, ela vai em `prompts/<agente>.md`. Se for determinística (limite, ordenação, deduplicação), vai em `sintese.py`. Documente em `docs/02`.
-- **Campo novo?** Ele vai em `contrato.py`. No mesmo commit, atualize os mocks, o `api.js`, os `docs/03` e `docs/04` e o `CHANGELOG.md`.
-- **Rota nova?** Ela vai no módulo dono do assunto, com o `APIRouter` dele. Registre-a em `main.py` (se o módulo for novo), crie a função em `api.js` e atualize a tabela de Endpoints do README.
-- **Lógica clínica no frontend?** É sinal de que essa lógica pertence ao backend.
+- **Dono:** veja a tabela "Quem é dono de quê". Se o arquivo for de outra pessoa, peça a ela em vez de editar.
+- **Dados do prontuário:** use só as funções compartilhadas de `prontuario.py` (`paciente`, `registros`, `adicionar_registro`, `buscar_registro`, `remover_registro`, `trecho_existe`). Nunca leia os JSONs direto.
+- **LLM:** só via `llm.gerar_json` ou `gerar_json_async`. O schema do modelo é um `BaseModel` interno, que fica no arquivo de quem usa, e não no `contrato.py`.
+- **Ids:** quem gera é o código, nunca o modelo (`farmacia-1`, `AL-1`, `EV-4`).
+- **Contrato, endpoints e props:** estão congelados. Mudar exige o OK da Gabi e do A, avisando no grupo.
+- **Componente novo no front:** o `.css` vai junto do componente, e os tokens ficam só em `estilos.css`.
 
 ## Formato de resposta
-
-1. Resumo em 1–3 linhas.
-2. Citação de arquivo e linha (ou de uma seção do `AGENTS.md` ou de `docs/01`).
+1. Resumo em 1 a 3 linhas.
+2. Citação de arquivo e linha, ou da seção do `AGENTS.md`.
 3. Explicação curta.

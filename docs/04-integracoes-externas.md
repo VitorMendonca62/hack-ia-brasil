@@ -1,37 +1,24 @@
-# 04 — Integrações Externas
+# 04 — Integrações externas
 
-## 1. API HTTP do backend
+Os endpoints do backend estão no `AGENTS.md`.
 
-Base local: `http://localhost:8000` (docs interativas em `/docs`). O CORS libera `http://localhost:5173`.
-
-| Método | Rota | Corpo | Resposta | Função em `api.js` | Dono |
-|---|---|---|---|---|---|
-| GET | `/pacientes` | — | `list[Paciente]` | `listarPacientes()` | A |
-| GET | `/pacientes/{id}/prontuario` | — | `Prontuario` | `buscarProntuario(id)` | A |
-| POST | `/pacientes/{id}/registros` | `NovoRegistro` | `Registro` (só em memória) | `criarRegistro(id, registro)` | A |
-| POST | `/pacientes/{id}/agentes/{agente}` | `{}` | `RespostaAgente` | `rodarAgente(id, agente)` | B |
-| POST | `/pacientes/{id}/sintese` | `PedidoSintese` | `RespostaSintese` | `gerarSintese(id, achados)` | C |
-| POST | `/transcricao` | multipart, campo `audio` | `Transcricao` | `transcrever(audio)` | C |
-
-Erros: `404` para paciente ou agente inexistente. Quando o LLM falhar, devolva o mock (fallback) ou `502` com `detail`, nunca a mensagem crua do provedor.
-
-## 2. LLM: Google Gemini
-- **SDK:** `google-genai`, usado **só** em `backend/llm.py`.
-- **Interface:** `gerar_json(prompt: str, schema) -> dict`, que pede saída JSON no formato do modelo Pydantic `schema`.
-- **Variáveis** (no `.env` da raiz, lido por `python-dotenv`):
+## OpenAI
+- **SDK:** `openai`, usado só em `backend/llm.py`.
+- **Funções:** `gerar_json(prompt, schema)` e `gerar_json_async(prompt, schema)`, com Responses API (`responses.parse`, `text_format=schema`). Devolvem um `dict` e lançam `ErroLLM` quando falham.
+- **`.env`, na raiz:**
 
   | Variável | Uso |
   |---|---|
-  | `GEMINI_API_KEY` | Chave (https://aistudio.google.com/apikey). **Nunca commitar.** |
-  | `GEMINI_MODEL` | Modelo usado pelos agentes e pela síntese |
+  | `OPENAI_API_KEY` | Chave (https://platform.openai.com/api-keys). Nunca commitar |
+  | `OPENAI_MODEL` | Modelo dos agentes e da síntese |
+  | `DEMO_CACHE` | `1` = ler de `data/cache/` em vez de chamar o modelo |
 
-- **Cache:** `data/cache/` pode guardar as respostas por (paciente, agente, hash do prontuário), para a demo não depender da rede. Não versione o conteúdo do cache.
-- **Falha:** se a chamada falhar, o agente cai no mock de `data/mocks/achados.json` e loga o erro.
+- **Temperatura:** não é passada, porque alguns modelos de raciocínio não aceitam o parâmetro.
 
-## 3. Transcrição
-- `POST /transcricao` recebe o áudio (`python-multipart`). Hoje devolve um texto fixo.
-- Opções para a versão real (parte C/E): o próprio Gemini com entrada de áudio, ou a Web Speech API no navegador (que dispensa o backend).
+## Transcrição (task C4)
+- `POST /transcricao` → `audio.transcriptions.create` com `language="pt"`.
+- O áudio de exemplo fica em `data/audio/exemplo.mp3` (Gabi).
+- Antes de tudo, teste se o `audio/webm` do navegador é aceito.
 
-## 4. Integração futura com prontuários reais (pitch, fora do escopo)
-- Sistemas comuns no Brasil: MV, Tasy e AGHU (rede Ebserh).
-- O caminho natural é **HL7 FHIR** (`Observation`, `MedicationRequest`, `DocumentReference`).
+## Fora do escopo (pitch)
+Integração com prontuários reais (MV, Tasy, AGHU) via HL7 FHIR.
