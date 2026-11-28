@@ -1,129 +1,69 @@
-# Hack IA Brasil - Saúde
+# Hack IA Brasil
 
-Quatro agentes de IA (clínico, enfermagem, farmácia e nutrição) leem o prontuário de um paciente internado. Um sintetizador junta os achados em alertas e escreve um rascunho da nota de passagem de plantão no formato I-PASS. Cada achado cita o trecho literal do registro de onde saiu.
+Monorepo com:
 
-## Como rodar
+- **`backend/`**: API em Python com [FastAPI](https://fastapi.tiangolo.com/) e [LangGraph](https://langchain-ai.github.io/langgraph/), gerenciada com [uv](https://docs.astral.sh/uv/).
+- **`frontend/`**: app em React + TypeScript com [Vite](https://vite.dev/).
 
-Precisa de Python 3.11+ e Node 20+. Use dois terminais, ambos abertos na raiz do repositório.
+## Requisitos
 
-### Terminal 1: backend (http://localhost:8000)
+- Python 3.11+ e `uv`
+- Node.js 20+
 
-Linux/Mac:
+## Backend
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
+cd backend
 cp .env.example .env
-cd backend
-uvicorn main:app --reload
+uv sync
+uv run fastapi dev app/main.py   # http://localhost:8000 (docs em /docs)
 ```
 
-Windows (PowerShell):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r backend\requirements.txt
-copy .env.example .env
-cd backend
-uvicorn main:app --reload
-```
-
-A documentação interativa fica em http://localhost:8000/docs.
-
-### Terminal 2: frontend (http://localhost:5173)
-
-Os comandos são os mesmos no Linux, no Mac e no Windows:
+Checagens:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+uv run pytest
+uv run ruff check .
+uv run ruff format .
 ```
 
-## Variáveis de ambiente
-
-Ficam no arquivo `.env`, na raiz do repositório. Use o `.env.example` como modelo.
-
-| Variável | Para que serve |
-|---|---|
-| `GEMINI_API_KEY` | chave da API do Gemini (https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | nome do modelo Gemini usado pelos agentes |
-
-## APIs e modelos usados
-
-- Google Gemini, chamado pelo SDK `google-genai` (em `backend/llm.py`).
-
-## Estrutura
+Estrutura:
 
 ```
 backend/
-  main.py           A  app, CORS e routers
-  contrato.py       A  modelos Pydantic do contrato
-  prontuario.py     A  pacientes, registros e trecho_existe
-  llm.py            B  chamada ao Gemini
-  agentes.py        B  agentes por especialidade
-  prompts/          B  um prompt por agente
-  sintese.py        C  alertas e nota I-PASS
-  transcricao.py    C  áudio para texto
-data/
-  pacientes/        A  prontuários de exemplo
-  mocks/            B  achados de exemplo
-  cache/
-  audio/
-frontend/src/
-  api.js            A  uma função por endpoint
-  App.jsx           A  layout
-  Prontuario.jsx    A  registros por dia
-  estilos.css       A
-  PainelEquipe.jsx  B
-  Alerta.jsx        B
-  NotaPassagem.jsx  C
-  Ditar.jsx         C
-docs/                  submissão e pitch
+├── app/
+│   ├── main.py        # app FastAPI, CORS e rotas
+│   ├── config.py      # configurações (pydantic-settings, lê .env)
+│   ├── schemas.py     # modelos de request/response
+│   └── graph/
+│       ├── state.py   # estado do grafo
+│       └── workflow.py# definição e compilação do grafo LangGraph
+└── tests/
 ```
+
+O grafo atual é um exemplo com um único nó (`responder`) que ecoa a mensagem. Troque-o pelos nós que chamam o LLM escolhido.
+
+## Frontend
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev     # http://localhost:5173
+```
+
+Checagens:
+
+```bash
+npm run lint
+npm run build
+```
+
+A URL da API vem de `VITE_API_URL` (padrão `http://localhost:8000`). Todas as chamadas HTTP ficam em `src/api.ts`.
 
 ## Endpoints
 
-| Método | Rota | Resposta |
-|---|---|---|
-| GET | `/pacientes` | lista de pacientes |
-| GET | `/pacientes/{id}/prontuario` | `{paciente, registros}` |
-| POST | `/pacientes/{id}/registros` | registro criado (fica só em memória) |
-| POST | `/pacientes/{id}/agentes/{agente}` | `{agente, achados}` |
-| POST | `/pacientes/{id}/sintese` | `{alertas, nota}` |
-| POST | `/transcricao` | `{texto}` (upload no campo `audio`) |
-
-## Documentação e Spec-Driven Development (SDD)
-
-### Documentação técnica
-
-| Documento | Consulte quando... |
-|---|---|
-| [`docs/01-visao-geral-arquitetura.md`](docs/01-visao-geral-arquitetura.md) | precisar entender o fluxo prontuário → agentes → síntese, as camadas ou os donos. |
-| [`docs/02-regras-de-negocio.md`](docs/02-regras-de-negocio.md) | for mexer em fontes, gravidade, alertas, nota I-PASS, ditado ou no caso da demo. |
-| [`docs/03-modelos-de-dominio.md`](docs/03-modelos-de-dominio.md) | for tocar em `backend/contrato.py`. |
-| [`docs/04-integracoes-externas.md`](docs/04-integracoes-externas.md) | for mexer em rotas, `api.js`, Gemini ou transcrição. |
-
-> A fonte de verdade é o código. Este README é só um resumo. Guia para agentes de IA: [`AGENTS.md`](AGENTS.md).
-
-### Como trabalhar com SDD
-
-Antes de implementar uma tarefa não trivial, escreve-se um **plano técnico** que liga cada decisão às regras de `docs/`.
-
-1. **Escreva a tarefa** em `specs/<feature-id>/tasks.txt`: o que precisa ser feito e por quê.
-2. **Gere o plano** com a skill [`code-planner`](.agents/skills/code-planner/SKILL.md). Ela produz `specs/<feature-id>/tasks.md`. Se houver ambiguidade, o plano sai com `status: blocked` e uma seção **Perguntas em Aberto**.
-3. **Revise o plano** com quem consome o seu contrato (ex.: C revisa o plano de B).
-4. **Implemente** com a skill [`code-implementer`](.agents/skills/code-implementer/SKILL.md).
-5. **Revise** com a skill [`code-reviewer`](.agents/skills/code-reviewer/SKILL.md) antes de commit/PR.
-6. **(Opcional) Abra o PR** com a skill [`open-pull-request`](.agents/skills/open-pull-request/SKILL.md), só quando pedido.
-7. **Atualize o `CHANGELOG.md`** se mudou o contrato.
-
-**Convenções:**
-
-- `specs/` é **versionado**, com uma pasta por parte: `sdd-001` A · `sdd-002` B · `sdd-003` C · `sdd-004` D · `sdd-005` E.
-- Nenhuma decisão entra no plano sem citar uma seção de `docs/01-04`.
-- Latência, custo de tokens, paralelismo dos agentes e validação das fontes são **critérios de aceitação implícitos**.
-- Mudanças no contrato seguem o §6 do `AGENTS.md`: avisar o time, atualizar os mocks e o `api.js` e registrar no `CHANGELOG.md`.
-- Trabalhe em branch e abra PR; não faça push direto na `main`.
+| Método | Rota      | Descrição                                     |
+|--------|-----------|-----------------------------------------------|
+| GET    | `/health` | Health check                                  |
+| POST   | `/chat`   | `{ "message": str }` → `{ "reply": str }` via grafo |
