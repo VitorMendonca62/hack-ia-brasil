@@ -1,0 +1,34 @@
+[
+  {
+    "agente": "clinico",
+    "titulo": "Hipocalemia em paciente com diurético",
+    "gravidade": "alta",
+    "explicacao": "Potássio baixo no exame do dia 2 com furosemida em uso.",
+    "acao_sugerida": "Avaliar reposição de potássio e repetir eletrólitos.",
+    "fontes": [{"registro_id": "leito3-r3", "trecho": "K+ 3,1"}]
+  },
+  {
+    "agente": "enfermagem",
+    "titulo": "Risco de queda",
+    "gravidade": "media",
+    "explicacao": "Morse elevado e episódio de tontura ao levantar sozinho.",
+    "acao_sugerida": "Manter grades elevadas e orientar a chamar ajuda para deambular.",
+    "fontes": [{"registro_id": "leito3-r4", "trecho": "Escala de Morse 55"}]
+  },
+  {
+    "agente": "farmacia",
+    "titulo": "Diurético de alça sem reposição de potássio",
+    "gravidade": "alta",
+    "explicacao": "Furosemida prescrita sem suplementação de potássio.",
+    "acao_sugerida": "Discutir reposição de KCl com a equipe médica.",
+    "fontes": [{"registro_id": "leito3-r2", "trecho": "Furosemida 40 mg EV 12/12h"}]
+  },
+  {
+    "agente": "nutricao",
+    "titulo": "Baixa aceitação da dieta",
+    "gravidade": "media",
+    "explicacao": "Ingestão abaixo de metade da dieta nas últimas 24h.",
+    "acao_sugerida": "Avaliar suplemento oral e ajuste de consistência.",
+    "fontes": [{"registro_id": "leito3-r5", "trecho": "Aceitação de cerca de 30% da dieta"}]
+  }
+]
