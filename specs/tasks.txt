@@ -1,3 +1,19 @@
-Tarefa avulsa. Para tasks de cada pessoa, use specs/sdd-00X-<slug>/tasks.txt:
-  sdd-001 A · sdd-002 B · sdd-003 C · sdd-004 D (Gabi)
-As tasks oficiais de cada um estão em docs/tasks/.
+Tasks para entregar o assistente de voz da enfermagem (ver AGENTS.md e docs/05).
+Cada task fica em specs/sdd-NNN-<slug>/tasks.txt e pode passar pelo code-planner.
+
+| Task | Dono | Quando | Depende de |
+|---|---|---|---|
+| sdd-001-contrato-v2         | A    | 9:20–9:40 (Merge 1)  | — |
+| sdd-002-agente-voz          | B    | 9:40–12:00           | 001 |
+| sdd-003-passagem            | C    | 9:40–12:00           | 001 |
+| sdd-004-audios-validacao    | Gabi | 9:40–12:00           | — |
+| sdd-007-frontend-prontuario | A    | 9:40–12:00           | 001 |
+| sdd-008-frontend-voz        | B    | 12:00–14:30          | 002, 007 |
+| sdd-009-frontend-plantao    | C    | 12:00–14:30          | 003, 007 |
+| sdd-010-cache-demo          | B    | 12:00–14:30          | 002, 003, 004 |
+| sdd-011-entrega             | A    | 14:50–15:40          | todas |
+
+Checkpoint das 12:00: 001, 002, 003 e 007 prontas, demo de ponta a ponta com texto digitado
+(/voz/texto), mesmo que a tela de voz seja provisória.
+Feature freeze às 14:50. Cortes, nesta ordem: detecção automática da passagem, áudio, filtro por tipo.
+A passagem com fontes fica sempre.

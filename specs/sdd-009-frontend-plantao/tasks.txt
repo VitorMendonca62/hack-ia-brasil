@@ -1,0 +1,20 @@
+TASK 009: Nota de passagem e "Meu plantão" (C)
+
+OBJETIVO
+Quem assume vê as passagens recebidas, lê a nota de cada paciente com as fontes e dá ciente.
+
+ESCOPO
+1. NotaPassagem {registro, onAssinar, onSelecionarFonte}
+   - I-PASS: gravidade geral, resumo, pontos, ações, contingências, síntese de quem recebe.
+   - Cada ponto e ação com as fontes clicáveis; fonte "AUDIO-PS-n" abre o trecho na transcrição.
+   - Selo "Não mencionado no áudio" quando for o caso. Rascunho vs. ciente bem visível.
+2. MeuPlantao {enfermeiroId, onAbrirPaciente, onSelecionarFonte}
+   - GET /enfermeiros/{id}/passagens ao montar, ao trocar de enfermeiro e a cada 5 s.
+   - Card por passagem: de quem, hora, transcrição recolhível e um bloco por paciente (abre o paciente).
+   - Campo "Sua síntese" e botão "Ciente" (POST /passagens/{id}/ciente).
+3. NotaPassagem.css e MeuPlantao.css.
+
+CRITÉRIOS DE ACEITE
+- Depois da passagem da Paula, trocar para Marcos mostra a passagem; ciente assina os PA-n e o
+  prontuário mostra "Ciente: Enf. Marcos Oliveira às HH:MM".
+- npm run build e npm run lint passam.

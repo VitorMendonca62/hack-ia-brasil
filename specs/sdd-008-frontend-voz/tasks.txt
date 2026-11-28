@@ -1,0 +1,23 @@
+TASK 008: Botão de falar e resposta do agente (B)
+
+OBJETIVO
+O enfermeiro segura um botão, fala, e vê a transcrição, a resposta e o que o agente fez.
+
+ESCOPO
+1. BotaoFalar {enfermeiroId, pacienteId, modo, onResposta}
+   - MediaRecorder em audio/webm; segurar para gravar, soltar para enviar (também funciona com clique
+     liga/desliga, para notebook). Limite de 2 min.
+   - Estados reais da requisição: "Ouvindo", "Enviando", "Pensando", erro com "Tentar de novo".
+   - Botão "Passar plantão" que manda modo "passagem".
+   - Botão "Usar áudio de exemplo" que envia um arquivo de data/audio/ (servido pelo backend ou
+     copiado para frontend/public/audio; combinar com A).
+   - Sem permissão de microfone: mensagem clara e cai no campo de texto da task 007.
+2. RespostaVoz {resposta, onSelecionarFonte}
+   - Transcrição (para o enfermeiro conferir), resposta do agente, lista de ações em português
+     ("Leu o prontuário do leito 3", "Registrou EN-3", "Passagem de plantão detectada: Paula → Marcos").
+   - Pontos do resumo com as fontes clicáveis (chama onSelecionarFonte com as fontes do ponto).
+3. BotaoFalar.css e RespostaVoz.css com os tokens de estilos.css.
+
+CRITÉRIOS DE ACEITE
+- Gravando "como está o leito 3?" no Chrome, aparece o resumo e clicar num ponto acende o registro.
+- npm run build e npm run lint passam.

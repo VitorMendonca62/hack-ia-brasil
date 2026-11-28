@@ -1,0 +1,60 @@
+TASK 002: Agente de enfermagem com tools e POST /voz (B)
+
+OBJETIVO
+Um agente LangGraph que recebe o que o enfermeiro falou e age no prontuário chamando tools:
+registra evolução, resume paciente e dispara a passagem de plantão.
+
+CONTEXTO ATUAL
+- backend/app/llm.py tem get_llm(), traduzir_erro e LLMIndisponivel.
+- backend/app/graph/ tem o grafo de um nó do /chat.
+- backend/prompts/ tem clinico, enfermagem, farmacia e nutricao.md.
+- Depende da task 001 (contrato v2, enfermeiros, fontes_validas).
+
+ESCOPO
+1. backend/app/llm.py
+   - gerar_json_async(prompt, schema) -> dict com get_llm().with_structured_output(schema).
+   - transcrever(arquivo: bytes, nome: str, vocabulario: str) -> str com o cliente openai
+     (audio.transcriptions.create, model=openai_transcribe_model, language="pt", prompt=vocabulario).
+     Erros passam por traduzir_erro.
+2. backend/prompts/assistente.md (+ carregar em prompts.py)
+   - Papel: assistente de enfermeiros de enfermaria; respostas curtas, para ler em pé.
+   - Ler o prontuário antes de afirmar algo; não inventar dado clínico; perguntar se o paciente
+     não estiver claro; ao registrar, reescrever o ditado em linguagem de enfermagem sem acrescentar nada.
+   - Quando a fala for uma passagem de plantão (fala que está passando/entregando o plantão, cita quem
+     assume, percorre vários leitos), usar preparar_passagem e depois entregar_passagem.
+   - Não pode citar nenhum caso do gabarito.
+3. backend/app/ferramentas.py: as 7 tools da tabela do AGENTS.md, com @tool e docstring de uma linha.
+   - Usar response_format="content_and_artifact": o content é o texto para o modelo, o artifact é o
+     objeto do contrato (Registro, lista de Ponto, Passagem) que o voz.py devolve para a tela.
+   - enfermeiro_id e paciente_id da tela vêm de config["configurable"]; o autor nunca vem do modelo.
+   - registrar_evolucao: tipo "enfermagem", status "rascunho", dia = dia_internacao, hora atual. O texto
+     guarda o ditado original no fim: "\n\nDitado: <transcrição>".
+   - resumir_paciente: gerar_json_async com os critérios de backend/prompts/enfermagem.md (adaptado
+     de "achados" para "pontos do resumo"), schema {pontos: [Ponto]}; passa cada ponto por
+     fontes_validas e descarta ponto sem fonte.
+   - preparar_passagem e entregar_passagem chamam passagem.preparar / passagem.entregar (task 003).
+     Erros de validação (enfermeiro inexistente, leito fora da escala) voltam como texto para o agente.
+4. backend/app/assistente.py
+   - create_react_agent(get_llm(), FERRAMENTAS, prompt=...), recursion_limit 12.
+   - responder(texto, enfermeiro_id, paciente_id, modo) -> RespostaVoz: monta acoes a partir dos
+     tool_calls, junta os artifacts em registros, fontes e passagem, resposta = última mensagem.
+   - Com modo "passagem", acrescentar ao texto do usuário que se trata de passagem de plantão.
+5. backend/app/voz.py (APIRouter)
+   - POST /voz (multipart arquivo, enfermeiro_id, paciente_id?, modo?): transcreve com vocabulário =
+     nomes dos pacientes da escala + textos das prescrições, depois responder(). Máximo 2 min / 25 MB.
+   - POST /voz/texto: mesmo fluxo sem transcrição.
+6. Apagar backend/prompts/clinico.md, farmacia.md e nutricao.md.
+7. Testes com LLM fake (FakeMessagesListChatModel com tool_calls) e transcrever trocado por função:
+   evolução vira EN-n em rascunho com o autor da sessão; resumo descarta ponto com fonte inventada;
+   passagem chama as tools na ordem; enfermeiro inválido não quebra a requisição.
+
+FORA DO ESCOPO
+- Streaming, memória de conversa entre requisições, cache (task 010), frontend (task 008).
+
+CRITÉRIOS DE ACEITE
+- Com a chave real, POST /voz/texto {"texto": "leito 3, três da manhã, paciente desorientado,
+  tentou sair do leito, grades elevadas", "enfermeiro_id": "paula"} cria EN-3 em rascunho e devolve
+  a ação registrar_evolucao.
+- "como está o leito 3?" devolve pontos com fontes válidas que trazem os 3 pontos do gabarito.
+  Se algum faltar, ajustar o critério do prompt, nunca citar o caso.
+- pytest e ruff passam sem internet.

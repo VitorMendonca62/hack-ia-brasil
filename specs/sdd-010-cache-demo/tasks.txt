@@ -1,0 +1,20 @@
+TASK 010: Cache de demo com respostas reais (B, com C revisando a parte da passagem)
+
+OBJETIVO
+No palco, a demo roda igual sem depender da rede, repetindo respostas que o modelo deu de verdade.
+
+ESCOPO
+1. Cache no nível do modelo, não da resposta HTTP: as tools continuam rodando de verdade (registros e
+   passagens são criados na hora); só as chamadas à OpenAI são repetidas.
+   - Chat: uma subclasse de langchain_core.caches.BaseCache que lê e grava JSON em data/cache/,
+     chave = hash de (prompt, llm_string). Ligada com set_llm_cache em llm.py quando demo_cache != "".
+   - Transcrição: chave = hash do arquivo de áudio.
+   - DEMO_CACHE=gravar chama o modelo e grava; DEMO_CACHE=ler só lê e falha com erro claro se faltar.
+   - Arquivos: data/cache/voz_*.json (B) e data/cache/passagem_*.json (C), separados pelo prompt.
+2. backend/scripts/gravar_cache.py: reinicia o prontuário e roda o roteiro da demo inteiro com os 3
+   áudios de data/audio/ (evolução, resumo, passagem) em modo gravar. Nunca editar o cache à mão.
+3. README: como gravar e como rodar com DEMO_CACHE=ler.
+4. Teste: com DEMO_CACHE=ler e o cache gravado, o roteiro roda sem chave da OpenAI.
+
+CRITÉRIOS DE ACEITE
+- Com DEMO_CACHE=ler e sem internet, o roteiro da demo do AGENTS.md roda do começo ao fim.

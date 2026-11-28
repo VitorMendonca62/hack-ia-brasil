@@ -1,0 +1,29 @@
+TASK 004: Áudios da demo, validação com o mentor e pitch (Gabi)
+
+OBJETIVO
+Ter os áudios reais da demo, o fluxo da enfermagem validado com o mentor e o material de submissão
+falando do produto novo.
+
+ESCOPO
+1. data/audio/ (webm ou mp3, voz de gente, até 1 min cada, sem nome de paciente real):
+   - evolucao_leito3: Paula, madrugada do leito 3 (desorientação, tentou sair do leito, grades,
+     sem acompanhante), no jeito de falar de enfermagem, sem ler o texto do EN-1.
+   - pergunta_resumo: "como está o leito 3?".
+   - passagem_paula_marcos: "passando o plantão pro Marcos", falando só do leito 3 e não do leito 5.
+   - Testar cada um no /voz assim que a task 002 subir e mandar no grupo a transcrição que saiu.
+2. docs/validacao.md, com o nome do mentor e cada resposta como confirmado ou hipótese:
+   - A passagem da enfermagem é enfermeiro para enfermeiro, leito a leito? Quanto tempo leva?
+     I-PASS ou SBAR?
+   - O enfermeiro registraria a evolução falando perto do paciente ou no posto?
+   - Confiaria numa passagem em que cada ponto cita o registro? "Não mencionado no áudio" ajuda?
+   - Os 3 casos do leito 3 são coisa que a enfermagem pegaria?
+   Se o mentor mudar algo, avisar A (dados), B e C (prompts) antes das 11:00.
+3. Protótipo e tokens CSS para o A até 10:30: tela com seletor de enfermeiro, botão de falar,
+   resposta com fontes, prontuário e "Meu plantão".
+4. docs/pitch.md e docs/submissao.md para o produto novo (enfermeiro, voz, passagem), com o
+   "fora do escopo": login, notificação real, FHIR, LGPD do áudio em produção.
+5. Atualizar ou apagar docs/01-04 e docs/tasks/ (hoje descrevem o produto antigo).
+
+CRITÉRIOS DE ACEITE
+- Os 3 áudios estão no repo e transcrevem de forma que o agente entende.
+- docs/validacao.md existe com respostas marcadas.

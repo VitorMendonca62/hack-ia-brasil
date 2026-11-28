@@ -1,0 +1,51 @@
+TASK 001: Contrato v2, enfermeiros e base do backend (A)
+
+OBJETIVO
+Deixar o contrato v2 do AGENTS.md implementado no backend e no frontend, com enfermeiros,
+escala e as funções compartilhadas que B e C vão usar. É o Merge 1: ninguém começa sem ele.
+
+CONTEXTO ATUAL
+- backend/app/contrato.py está no v1 (Achado, Alerta, RespostaAgente, PedidoSintese, RespostaSintese,
+  AcaoIPASS com alerta_id).
+- backend/app/prontuario.py já tem registros em memória, adicionar_registro, trecho_existe, normalizar.
+- Não existem enfermeiros nem escala. Não existe o endpoint de assinar.
+- frontend/src/tipos.ts não existe.
+
+ESCOPO
+1. backend/app/contrato.py
+   - Remover Achado, Alerta, RespostaAgente, PedidoSintese, RespostaSintese, NomeAgente, AcaoIPASS.
+   - Criar Ponto {texto, fontes}, Enfermeiro, Passagem, PassagemPaciente, AcaoVoz, RespostaVoz,
+     PedidoVozTexto {texto, enfermeiro_id, paciente_id?, modo?}, PedidoCiente {sintese_receptor}.
+   - NotaIPASS: {gravidade_geral, resumo, pontos: [Ponto], acoes: [Ponto], contingencias, sintese_receptor=""}.
+   - Tudo exatamente como na seção "Contrato v2" do AGENTS.md.
+2. data/enfermeiros.json + backend/app/enfermeiros.py
+   - Enf. Paula Martins (noite) e Enf. Marcos Oliveira (dia), os dois com leitos ["leito3", "leito5"].
+     O nome da Paula precisa bater com o autor de EN-1 e EN-2.
+   - enfermeiros() e enfermeiro(id) (404 se não existir); GET /enfermeiros num APIRouter.
+3. backend/app/prontuario.py
+   - fontes_validas(paciente_id, fontes, transcricao="") -> [Fonte]: mantém a fonte se trecho_existe
+     no registro, ou, quando registro_id começa com "AUDIO-", se normalizar(trecho) está contido em
+     normalizar(transcricao). B e C usam essa função; ninguém valida fonte de outro jeito.
+   - POST /pacientes/{id}/registros/{registro_id}/assinar: só para status "rascunho" e tipo
+     "enfermagem" ou "passagem"; vira "assinado". Recebe {enfermeiro_id} e põe
+     "Assinado por <nome> às HH:MM" no autor. 404 se não existir, 409 se já assinado ou tipo errado.
+   - substituir_rascunho_passagem(paciente_id, registro) -> Registro: remove o "passagem" em rascunho
+     anterior e adiciona o novo (assinados nunca saem). C usa.
+4. backend/app/config.py e backend/.env.example
+   - openai_transcribe_model (padrão "gpt-4o-transcribe") e demo_cache: str = "" ("", "ler" ou "gravar").
+5. backend/app/main.py
+   - Registrar os routers de enfermeiros, voz (B) e passagem (C). Enquanto voz.py e passagem.py não
+     existirem, deixar o include pronto para o merge (combinar com B e C o nome `router`).
+6. frontend/src/tipos.ts espelhando o contrato v2, e frontend/src/api.ts com uma função por endpoint
+   do AGENTS.md (inclusive /voz com FormData).
+7. Atualizar AGENTS.md (funções compartilhadas) com fontes_validas e substituir_rascunho_passagem.
+8. Testes: fontes_validas (registro, áudio, trecho inexistente, maiúsculas e espaços), assinar
+   (sucesso, 404, 409), GET /enfermeiros.
+
+FORA DO ESCOPO
+- Login de verdade, banco, persistência entre reinícios.
+
+CRITÉRIOS DE ACEITE
+- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam.
+- `npm run build` e `npm run lint` passam no frontend.
+- Nenhum import de Achado/Alerta sobra no código.

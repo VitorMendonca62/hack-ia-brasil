@@ -2,7 +2,7 @@
 
 Hackathon Hack IA Brasil, track Saúde. 4 pessoas, ~6h de desenvolvimento, entrega às 16h00. Os jurados vão clonar e rodar o código, então tudo precisa funcionar a partir do README.
 
-O desenho técnico completo está em `docs/05-relatorio-tecnico-voz-enfermagem.md`. Os `docs/01-04` e `docs/tasks/` ainda descrevem o produto antigo (4 agentes para o médico): onde divergirem, vale este arquivo.
+O desenho técnico completo está em `docs/05-relatorio-tecnico-voz-enfermagem.md`. As tasks de cada pessoa estão em `specs/tasks.txt` (índice) e em `specs/sdd-NNN-<slug>/tasks.txt`. Leia este arquivo e depois a sua task. Os `docs/01-04` e `docs/tasks/` descrevem o produto antigo e não valem mais.
 
 ## O produto
 
@@ -34,7 +34,7 @@ Enxuto e com cara de escrito por gente: nomes em português, sem comentários ex
 - Backend: Python 3.11+, FastAPI, LangGraph (`create_react_agent`) + langchain-openai, pydantic-settings. Porta 8000. Código em `backend/app/`, testes em `backend/tests/` (pytest), lint com ruff.
 - Dependências do backend com `uv`: ficam em `backend/pyproject.toml` e `backend/uv.lock` (não existe `requirements.txt`). Para adicionar: `uv add <pacote>`, avisando no grupo.
 - Frontend: React + Vite em TypeScript. Porta 5173. Sem biblioteca de UI. Gravação com `MediaRecorder` (`audio/webm`). Lint com oxlint, build com `tsc -b && vite build`. URL da API em `VITE_API_URL`.
-- Modelo: OpenAI, com a chave em `OPENAI_API_KEY`, o modelo do agente em `OPENAI_MODEL` e o de transcrição em `OPENAI_TRANSCRIBE_MODEL` (padrão `gpt-4o-transcribe`), no `backend/.env`. `DEMO_CACHE=1` lê de `data/cache/`.
+- Modelo: OpenAI, com a chave em `OPENAI_API_KEY`, o modelo do agente em `OPENAI_MODEL` e o de transcrição em `OPENAI_TRANSCRIBE_MODEL` (padrão `gpt-4o-transcribe`), no `backend/.env`. `DEMO_CACHE=ler` repete do `data/cache/` as respostas reais do modelo; `DEMO_CACHE=gravar` chama o modelo e grava.
 - Sem banco e sem login: pacientes vêm de `data/pacientes/*.json`, enfermeiros e escala de `data/enfermeiros.json`, e registros novos e passagens ficam em memória.
 
 ## Quem é dono de quê
@@ -148,6 +148,8 @@ app/prontuario.py (A)
   remover_registro(paciente_id, registro_id) -> None
   trecho_existe(paciente_id, registro_id, trecho) -> bool   // ignora maiúsculas e espaços repetidos
   normalizar(texto) -> str
+  fontes_validas(paciente_id, fontes, transcricao="") -> [Fonte]   // registro via trecho_existe, "AUDIO-" via transcrição
+  substituir_rascunho_passagem(paciente_id, registro) -> Registro
 
 app/enfermeiros.py (A)
   enfermeiros() -> [Enfermeiro]
@@ -166,7 +168,7 @@ app/passagem.py (C)
   ciente(passagem_id, sintese_receptor) -> Passagem
 ```
 
-Ninguém acessa os JSONs direto, só por essas funções. Cada módulo novo expõe um `APIRouter`, que o A registra no `app/main.py`.
+Ninguém acessa os JSONs direto, só por essas funções, e ninguém valida fonte fora do `fontes_validas`. Cada módulo novo expõe um `APIRouter`, que o A registra no `app/main.py`.
 
 ## Componentes do frontend (props fixas)
 
