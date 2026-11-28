@@ -341,3 +341,7 @@ th {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+main.largo {
+  max-width: none;
+}

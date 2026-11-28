@@ -7,6 +7,7 @@ import {
   passagensPara,
 } from './api'
 import BotaoFalar from './BotaoFalar'
+import Mensagens from './Mensagens'
 import MeuPlantao from './MeuPlantao'
 import Prontuario from './Prontuario'
 import RespostaVoz from './RespostaVoz'
@@ -23,7 +24,7 @@ import type {
 } from './tipos'
 import './App.css'
 
-type Tela = 'inicio' | 'paciente' | 'agente' | 'passagem' | 'recebimento' | 'escala'
+type Tela = 'inicio' | 'paciente' | 'agente' | 'passagem' | 'recebimento' | 'escala' | 'bot'
 
 const ICONES: Record<Exclude<Tela, 'paciente'>, string> = {
   inicio: 'M3 11l9-7 9 7v9H3z',
@@ -31,6 +32,7 @@ const ICONES: Record<Exclude<Tela, 'paciente'>, string> = {
   agente: 'M4 5h16v11H8l-4 4z',
   passagem: 'M4 12h14M13 6l6 6-6 6',
   escala: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  bot: 'M7 3h10v18H7zM11 18h2',
 }
 const NOMES: Record<Exclude<Tela, 'paciente'>, string> = {
   inicio: 'Início',
@@ -38,6 +40,7 @@ const NOMES: Record<Exclude<Tela, 'paciente'>, string> = {
   agente: 'Agente',
   passagem: 'Passar plantão',
   escala: 'Escala',
+  bot: 'Bot (celular)',
 }
 const HORARIO = { noite: '19:00–07:00', dia: '07:00–19:00' }
 
@@ -170,8 +173,8 @@ export default function App() {
   const pendentesCiente = recebidas.filter((p) => p.status === 'entregue').length
   const menu: Exclude<Tela, 'paciente'>[] =
     eu?.turno === 'dia'
-      ? ['recebimento', 'inicio', 'agente', 'passagem', 'escala']
-      : ['inicio', 'agente', 'passagem', 'recebimento', 'escala']
+      ? ['recebimento', 'inicio', 'agente', 'passagem', 'escala', 'bot']
+      : ['inicio', 'agente', 'passagem', 'recebimento', 'escala', 'bot']
 
   function conversa(paciente: string | null, sugestoes: string[], modo: 'passagem' | null = null) {
     return (
@@ -454,6 +457,7 @@ export default function App() {
     passagem: vPassagem,
     recebimento: vRecebimento,
     escala: vEscala,
+    bot: () => <Mensagens />,
   }
 
   return (
@@ -482,7 +486,7 @@ export default function App() {
           </div>
         )}
       </nav>
-      <main>
+      <main className={tela === 'bot' ? 'largo' : undefined}>
         {enfermeiros.length > 0 && (
           <div className="seletor-movel">
             <SeletorEnfermeiro enfermeiros={enfermeiros} atual={enfermeiroId} onTrocar={trocar} compacto />
