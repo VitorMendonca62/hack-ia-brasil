@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.cache import gerar_json_async
 from app.contrato import Achado, Fonte, Gravidade, RespostaAgente
-from app.llm import gerar_json_async
 from app.prompts import carregar_prompt
 from app.prontuario import paciente, registros, trecho_existe
 
@@ -71,7 +71,8 @@ async def revisar(paciente_id: str, agente: str) -> RespostaAgente:
     if agente not in AGENTES:
         raise HTTPException(404, f"Agente {agente} não existe")
     prompt = montar_prompt(paciente_id, agente)
-    dados = await gerar_json_async(prompt, RespostaModelo)
+    prefixo = f"{paciente_id}_agente_{agente}"
+    dados = await gerar_json_async(prompt, RespostaModelo, prefixo, esperar=True)
     achados, descartados = validar(paciente_id, agente, dados)
     return RespostaAgente(agente=agente, achados=achados, descartados=descartados)
 

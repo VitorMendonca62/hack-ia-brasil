@@ -52,7 +52,7 @@ def recarregar():
 def modelo(monkeypatch):
     chamadas = []
 
-    async def falso(prompt, schema):
+    async def falso(prompt, schema, *_, **__):
         chamadas.append(schema)
         if schema is sintese.Grupos:
             return {

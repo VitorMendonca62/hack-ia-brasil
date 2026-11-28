@@ -32,7 +32,7 @@ def recarregar():
 @pytest.fixture
 def modelo(monkeypatch):
     def responder(resposta):
-        async def falso(prompt, schema):
+        async def falso(prompt, schema, *_, **__):
             assert schema is agentes.RespostaModelo
             if isinstance(resposta, Exception):
                 raise resposta

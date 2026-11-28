@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.cache import gerar_json_async
 from app.contrato import (
     AcaoIPASS,
     Achado,
@@ -15,7 +16,6 @@ from app.contrato import (
     Registro,
     RespostaSintese,
 )
-from app.llm import gerar_json_async
 from app.prompts import carregar_prompt
 from app.prontuario import (
     adicionar_registro,
@@ -81,7 +81,7 @@ def texto_paciente(paciente_id: str) -> str:
     )
 
 
-async def agrupar(achados: list[Achado]) -> list[Grupo]:
+async def agrupar(paciente_id: str, achados: list[Achado]) -> list[Grupo]:
     if not achados:
         return []
     lista = [
@@ -94,9 +94,8 @@ async def agrupar(achados: list[Achado]) -> list[Grupo]:
         }
         for a in achados
     ]
-    dados = await gerar_json_async(
-        PROMPT_AGRUPAR.format(achados=json.dumps(lista, ensure_ascii=False, indent=1)), Grupos
-    )
+    prompt = PROMPT_AGRUPAR.format(achados=json.dumps(lista, ensure_ascii=False, indent=1))
+    dados = await gerar_json_async(prompt, Grupos, f"{paciente_id}_sintese_grupos")
     return [Grupo(**g) for g in dados["grupos"]]
 
 
@@ -155,7 +154,7 @@ async def escrever_nota(
         prontuario=texto_prontuario(paciente_id),
         alertas=texto_alertas(alertas, achados),
     )
-    dados = await gerar_json_async(prompt, NotaModelo)
+    dados = await gerar_json_async(prompt, NotaModelo, f"{paciente_id}_sintese_nota")
     ids = {a.id for a in alertas}
     acoes = [a for a in dados["acoes"] if a["alerta_id"] in ids]
     return NotaIPASS(**{**dados, "acoes": acoes, "sintese_receptor": ""})
@@ -171,6 +170,7 @@ async def marcar_resolvidos(
     dados = await gerar_json_async(
         PROMPT_RESOLVIDOS.format(alertas=texto, prontuario=texto_prontuario(paciente_id)),
         Resolvidos,
+        f"{paciente_id}_sintese_resolvidos",
     )
     por_id = {a.id: a for a in abertos}
     resolvidos = []
@@ -214,7 +214,7 @@ def gravar_nota(paciente_id: str, nota: NotaIPASS) -> Registro:
 @router.post("/pacientes/{paciente_id}/sintese")
 async def sintetizar(paciente_id: str, pedido: PedidoSintese) -> RespostaSintese:
     paciente(paciente_id)
-    alertas = montar_alertas(pedido.achados, await agrupar(pedido.achados))
+    alertas = montar_alertas(pedido.achados, await agrupar(paciente_id, pedido.achados))
     if pedido.alertas_anteriores:
         proximo = len(alertas) + 1
         alertas += await marcar_resolvidos(paciente_id, pedido.alertas_anteriores, proximo)
