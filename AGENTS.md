@@ -105,8 +105,7 @@ POST /chat                                        body: {message} -> {reply}   (
 GET  /pacientes                                   -> [Paciente]
 GET  /pacientes/{id}/prontuario                   -> {paciente, registros: [Registro]}
 POST /pacientes/{id}/registros                    body: Registro sem id -> Registro (id gerado)
-POST /pacientes/{id}/registros/{registro_id}/assinar  body: {enfermeiro_id} -> Registro
-                                                  (só "enfermagem" e "passagem" em rascunho; 404 se não existir, 409 se não puder)
+POST /pacientes/{id}/registros/{registro_id}/assinar  -> Registro   (vale para "enfermagem" e "passagem" em rascunho)
 POST /voz                                         multipart: arquivo, enfermeiro_id, paciente_id?, modo?("passagem")
                                                   -> RespostaVoz
 POST /voz/texto                                   body: {texto, enfermeiro_id, paciente_id?, modo?} -> RespostaVoz
@@ -150,8 +149,7 @@ app/prontuario.py (A)
   trecho_existe(paciente_id, registro_id, trecho) -> bool   // ignora maiúsculas e espaços repetidos
   normalizar(texto) -> str
   fontes_validas(paciente_id, fontes, transcricao="") -> [Fonte]   // registro via trecho_existe, "AUDIO-" via transcrição
-  substituir_rascunho_passagem(paciente_id, registro) -> Registro   // remove o rascunho "passagem" anterior; assinados ficam
-  assinar(paciente_id, registro_id, enfermeiro_id) -> Registro      // autor vira "Assinado por <nome> às HH:MM"
+  substituir_rascunho_passagem(paciente_id, registro) -> Registro
 
 app/enfermeiros.py (A)
   enfermeiros() -> [Enfermeiro]

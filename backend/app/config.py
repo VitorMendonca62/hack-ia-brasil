@@ -15,9 +15,6 @@ class Settings(BaseSettings):
     openai_temperature: float = 0
     openai_timeout_seconds: float = 30
     openai_max_retries: int = 2
-    openai_transcribe_model: str = "gpt-4o-transcribe"
-
-    demo_cache: str = ""
 
 
 settings = Settings()
