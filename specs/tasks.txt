@@ -1,19 +1,356 @@
 Tasks para entregar o assistente de voz da enfermagem (ver AGENTS.md e docs/05).
-Cada task fica em specs/sdd-NNN-<slug>/tasks.txt e pode passar pelo code-planner.
+Todas as tasks estão neste arquivo, uma seção por task.
 
-| Task | Dono | Quando | Depende de |
+| Task                        | Dono | Quando | Depende de |
 |---|---|---|---|
-| sdd-001-contrato-v2         | A    | 9:20–9:40 (Merge 1)  | — |
-| sdd-002-agente-voz          | B    | 9:40–12:00           | 001 |
-| sdd-003-passagem            | C    | 9:40–12:00           | 001 |
-| sdd-004-audios-validacao    | Gabi | 9:40–12:00           | — |
-| sdd-007-frontend-prontuario | A    | 9:40–12:00           | 001 |
-| sdd-008-frontend-voz        | B    | 12:00–14:30          | 002, 007 |
-| sdd-009-frontend-plantao    | C    | 12:00–14:30          | 003, 007 |
-| sdd-010-cache-demo          | B    | 12:00–14:30          | 002, 003, 004 |
-| sdd-011-entrega             | A    | 14:50–15:40          | todas |
+| TASK 001 contrato v2        | A    | 9:20–9:40 (Merge 1)  | — |
+| TASK 002 agente de voz      | B    | 9:40–12:00           | 001 |
+| TASK 003 passagem           | C    | 9:40–12:00           | 001 |
+| TASK 004 áudios e validação | Gabi | 9:40–12:00           | — |
+| TASK 005 tela e prontuário  | A    | 9:40–12:00           | 001 |
+| TASK 006 front de voz       | B    | 12:00–14:30          | 002, 005 |
+| TASK 007 front do plantão   | C    | 12:00–14:30          | 003, 005 |
+| TASK 008 cache de demo      | B    | 12:00–14:30          | 002, 003, 004 |
+| TASK 009 entrega            | A    | 14:50–15:40          | todas |
 
-Checkpoint das 12:00: 001, 002, 003 e 007 prontas, demo de ponta a ponta com texto digitado
+Checkpoint das 12:00: 001, 002, 003 e 005 prontas, demo de ponta a ponta com texto digitado
 (/voz/texto), mesmo que a tela de voz seja provisória.
 Feature freeze às 14:50. Cortes, nesta ordem: detecção automática da passagem, áudio, filtro por tipo.
 A passagem com fontes fica sempre.
+
+
+================================================================================
+
+TASK 001: Contrato v2, enfermeiros e base do backend (A)
+
+OBJETIVO
+Deixar o contrato v2 do AGENTS.md implementado no backend e no frontend, com enfermeiros,
+escala e as funções compartilhadas que B e C vão usar. É o Merge 1: ninguém começa sem ele.
+
+CONTEXTO ATUAL
+- backend/app/contrato.py está no v1 (Achado, Alerta, RespostaAgente, PedidoSintese, RespostaSintese,
+  AcaoIPASS com alerta_id).
+- backend/app/prontuario.py já tem registros em memória, adicionar_registro, trecho_existe, normalizar.
+- Não existem enfermeiros nem escala. Não existe o endpoint de assinar.
+- frontend/src/tipos.ts não existe.
+
+ESCOPO
+1. backend/app/contrato.py
+   - Remover Achado, Alerta, RespostaAgente, PedidoSintese, RespostaSintese, NomeAgente, AcaoIPASS.
+   - Criar Ponto {texto, fontes}, Enfermeiro, Passagem, PassagemPaciente, AcaoVoz, RespostaVoz,
+     PedidoVozTexto {texto, enfermeiro_id, paciente_id?, modo?}, PedidoCiente {sintese_receptor}.
+   - NotaIPASS: {gravidade_geral, resumo, pontos: [Ponto], acoes: [Ponto], contingencias, sintese_receptor=""}.
+   - Tudo exatamente como na seção "Contrato v2" do AGENTS.md.
+2. data/enfermeiros.json + backend/app/enfermeiros.py
+   - Enf. Paula Martins (noite) e Enf. Marcos Oliveira (dia), os dois com leitos ["leito3", "leito5"].
+     O nome da Paula precisa bater com o autor de EN-1 e EN-2.
+   - enfermeiros() e enfermeiro(id) (404 se não existir); GET /enfermeiros num APIRouter.
+3. backend/app/prontuario.py
+   - fontes_validas(paciente_id, fontes, transcricao="") -> [Fonte]: mantém a fonte se trecho_existe
+     no registro, ou, quando registro_id começa com "AUDIO-", se normalizar(trecho) está contido em
+     normalizar(transcricao). B e C usam essa função; ninguém valida fonte de outro jeito.
+   - POST /pacientes/{id}/registros/{registro_id}/assinar: só para status "rascunho" e tipo
+     "enfermagem" ou "passagem"; vira "assinado". Recebe {enfermeiro_id} e põe
+     "Assinado por <nome> às HH:MM" no autor. 404 se não existir, 409 se já assinado ou tipo errado.
+   - substituir_rascunho_passagem(paciente_id, registro) -> Registro: remove o "passagem" em rascunho
+     anterior e adiciona o novo (assinados nunca saem). C usa.
+4. backend/app/config.py e backend/.env.example
+   - openai_transcribe_model (padrão "gpt-4o-transcribe") e demo_cache: str = "" ("", "ler" ou "gravar").
+5. backend/app/main.py
+   - Registrar os routers de enfermeiros, voz (B) e passagem (C). Enquanto voz.py e passagem.py não
+     existirem, deixar o include pronto para o merge (combinar com B e C o nome `router`).
+6. frontend/src/tipos.ts espelhando o contrato v2, e frontend/src/api.ts com uma função por endpoint
+   do AGENTS.md (inclusive /voz com FormData).
+7. Atualizar AGENTS.md (funções compartilhadas) com fontes_validas e substituir_rascunho_passagem.
+8. Testes: fontes_validas (registro, áudio, trecho inexistente, maiúsculas e espaços), assinar
+   (sucesso, 404, 409), GET /enfermeiros.
+
+FORA DO ESCOPO
+- Login de verdade, banco, persistência entre reinícios.
+
+CRITÉRIOS DE ACEITE
+- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam.
+- `npm run build` e `npm run lint` passam no frontend.
+- Nenhum import de Achado/Alerta sobra no código.
+
+
+================================================================================
+
+TASK 002: Agente de enfermagem com tools e POST /voz (B)
+
+OBJETIVO
+Um agente LangGraph que recebe o que o enfermeiro falou e age no prontuário chamando tools:
+registra evolução, resume paciente e dispara a passagem de plantão.
+
+CONTEXTO ATUAL
+- backend/app/llm.py tem get_llm(), traduzir_erro e LLMIndisponivel.
+- backend/app/graph/ tem o grafo de um nó do /chat.
+- backend/prompts/ tem clinico, enfermagem, farmacia e nutricao.md.
+- Depende da task 001 (contrato v2, enfermeiros, fontes_validas).
+
+ESCOPO
+1. backend/app/llm.py
+   - gerar_json_async(prompt, schema) -> dict com get_llm().with_structured_output(schema).
+   - transcrever(arquivo: bytes, nome: str, vocabulario: str) -> str com o cliente openai
+     (audio.transcriptions.create, model=openai_transcribe_model, language="pt", prompt=vocabulario).
+     Erros passam por traduzir_erro.
+2. backend/prompts/assistente.md (+ carregar em prompts.py)
+   - Papel: assistente de enfermeiros de enfermaria; respostas curtas, para ler em pé.
+   - Ler o prontuário antes de afirmar algo; não inventar dado clínico; perguntar se o paciente
+     não estiver claro; ao registrar, reescrever o ditado em linguagem de enfermagem sem acrescentar nada.
+   - Quando a fala for uma passagem de plantão (fala que está passando/entregando o plantão, cita quem
+     assume, percorre vários leitos), usar preparar_passagem e depois entregar_passagem.
+   - Não pode citar nenhum caso do gabarito.
+3. backend/app/ferramentas.py: as 7 tools da tabela do AGENTS.md, com @tool e docstring de uma linha.
+   - Usar response_format="content_and_artifact": o content é o texto para o modelo, o artifact é o
+     objeto do contrato (Registro, lista de Ponto, Passagem) que o voz.py devolve para a tela.
+   - enfermeiro_id e paciente_id da tela vêm de config["configurable"]; o autor nunca vem do modelo.
+   - registrar_evolucao: tipo "enfermagem", status "rascunho", dia = dia_internacao, hora atual. O texto
+     guarda o ditado original no fim: "\n\nDitado: <transcrição>".
+   - resumir_paciente: gerar_json_async com os critérios de backend/prompts/enfermagem.md (adaptado
+     de "achados" para "pontos do resumo"), schema {pontos: [Ponto]}; passa cada ponto por
+     fontes_validas e descarta ponto sem fonte.
+   - preparar_passagem e entregar_passagem chamam passagem.preparar / passagem.entregar (task 003).
+     Erros de validação (enfermeiro inexistente, leito fora da escala) voltam como texto para o agente.
+4. backend/app/assistente.py
+   - create_react_agent(get_llm(), FERRAMENTAS, prompt=...), recursion_limit 12.
+   - responder(texto, enfermeiro_id, paciente_id, modo) -> RespostaVoz: monta acoes a partir dos
+     tool_calls, junta os artifacts em registros, fontes e passagem, resposta = última mensagem.
+   - Com modo "passagem", acrescentar ao texto do usuário que se trata de passagem de plantão.
+5. backend/app/voz.py (APIRouter)
+   - POST /voz (multipart arquivo, enfermeiro_id, paciente_id?, modo?): transcreve com vocabulário =
+     nomes dos pacientes da escala + textos das prescrições, depois responder(). Máximo 2 min / 25 MB.
+   - POST /voz/texto: mesmo fluxo sem transcrição.
+6. Apagar backend/prompts/clinico.md, farmacia.md e nutricao.md.
+7. Testes com LLM fake (FakeMessagesListChatModel com tool_calls) e transcrever trocado por função:
+   evolução vira EN-n em rascunho com o autor da sessão; resumo descarta ponto com fonte inventada;
+   passagem chama as tools na ordem; enfermeiro inválido não quebra a requisição.
+
+FORA DO ESCOPO
+- Streaming, memória de conversa entre requisições, cache (task 008), frontend (task 006).
+
+CRITÉRIOS DE ACEITE
+- Com a chave real, POST /voz/texto {"texto": "leito 3, três da manhã, paciente desorientado,
+  tentou sair do leito, grades elevadas", "enfermeiro_id": "paula"} cria EN-3 em rascunho e devolve
+  a ação registrar_evolucao.
+- "como está o leito 3?" devolve pontos com fontes válidas que trazem os 3 pontos do gabarito.
+  Se algum faltar, ajustar o critério do prompt, nunca citar o caso.
+- pytest e ruff passam sem internet.
+
+
+================================================================================
+
+TASK 003: Passagem de plantão, entrega e ciente (C)
+
+OBJETIVO
+Transformar a fala de passagem de quem sai em uma nota I-PASS por paciente, com fontes do prontuário
+e do áudio, e entregar para o enfermeiro que assume, que dá ciente.
+
+CONTEXTO ATUAL
+- A síntese antiga (git show 22fc461:backend/sintese.py) monta nota I-PASS e substitui o rascunho;
+  serve de base, sem a parte de alertas.
+- Depende da task 001 (Passagem, NotaIPASS v2, fontes_validas, substituir_rascunho_passagem) e de
+  gerar_json_async (task 002; até lá, um stub com a mesma assinatura).
+
+ESCOPO
+1. backend/prompts/passagem.md
+   - Escrever a passagem I-PASS de um paciente a partir do prontuário e do trecho da fala de quem sai.
+   - Cada ponto e cada ação com fontes; fonte da fala usa registro_id "AUDIO-<id da passagem>".
+   - Usar os critérios de backend/prompts/enfermagem.md (lidos do arquivo, não copiados).
+   - gravidade_geral, contingencias ("se X, então Y"), sintese_receptor sempre "".
+   - Não citar casos do gabarito.
+2. backend/app/passagem.py
+   - Passagens em memória, ids PS-1, PS-2...
+   - preparar(de, para, paciente_ids, transcricao) -> Passagem:
+     valida que `para` existe e é diferente de `de` e que os leitos estão na escala de `de`
+     (ValueError com mensagem clara se não); para cada leito da escala de `de`, em paralelo
+     (asyncio.gather), gera a nota com gerar_json_async; mencionado_no_audio = está em paciente_ids;
+     não mencionado gera a nota só do prontuário, com o resumo começando por "Não mencionado no áudio.";
+     filtra pontos e ações com fontes_validas(paciente_id, fontes, transcricao) e descarta os vazios;
+     grava com substituir_rascunho_passagem (tipo "passagem", status "rascunho",
+     autor "Passagem de <de> para <para>"). Status da Passagem: "rascunho".
+   - entregar(passagem_id) -> "entregue". passagens_para(enfermeiro_id) -> só as entregues/ciente.
+   - ciente(passagem_id, sintese_receptor): grava sintese_receptor na nota de cada paciente, assina os
+     registros (status "assinado", autor "Ciente: <para> às HH:MM"), status "ciente", ciente_em.
+3. Router: GET /enfermeiros/{id}/passagens, GET /passagens/{id}, POST /passagens/{id}/ciente.
+   404 para id inexistente, 409 para ciente de passagem que não foi entregue.
+4. backend/app/transcricao.py: só se B preferir tirar transcrever do llm.py; combinar com B. Se não,
+   o arquivo não é criado.
+5. Testes com gerar_json_async falso: fonte inventada some; fonte de áudio válida fica; leito 5 não
+   citado entra como não mencionado; para inválido dá erro; ciente assina os registros; rascunho
+   anterior é substituído e o assinado não.
+
+FORA DO ESCOPO
+- Notificação real (push, WhatsApp, e-mail), login. Frontend (task 007).
+
+CRITÉRIOS DE ACEITE
+- Passagem da Paula para o Marcos citando só o leito 3 gera PA-n em rascunho nos leitos 3 e 5,
+  e o leito 3 traz os 3 pontos do gabarito com fontes válidas.
+- pytest e ruff passam sem internet.
+
+
+================================================================================
+
+TASK 004: Áudios da demo, validação com o mentor e pitch (Gabi)
+
+OBJETIVO
+Ter os áudios reais da demo, o fluxo da enfermagem validado com o mentor e o material de submissão
+falando do produto novo.
+
+ESCOPO
+1. data/audio/ (webm ou mp3, voz de gente, até 1 min cada, sem nome de paciente real):
+   - evolucao_leito3: Paula, madrugada do leito 3 (desorientação, tentou sair do leito, grades,
+     sem acompanhante), no jeito de falar de enfermagem, sem ler o texto do EN-1.
+   - pergunta_resumo: "como está o leito 3?".
+   - passagem_paula_marcos: "passando o plantão pro Marcos", falando só do leito 3 e não do leito 5.
+   - Testar cada um no /voz assim que a task 002 subir e mandar no grupo a transcrição que saiu.
+2. docs/validacao.md, com o nome do mentor e cada resposta como confirmado ou hipótese:
+   - A passagem da enfermagem é enfermeiro para enfermeiro, leito a leito? Quanto tempo leva?
+     I-PASS ou SBAR?
+   - O enfermeiro registraria a evolução falando perto do paciente ou no posto?
+   - Confiaria numa passagem em que cada ponto cita o registro? "Não mencionado no áudio" ajuda?
+   - Os 3 casos do leito 3 são coisa que a enfermagem pegaria?
+   Se o mentor mudar algo, avisar A (dados), B e C (prompts) antes das 11:00.
+3. Protótipo e tokens CSS para o A até 10:30: tela com seletor de enfermeiro, botão de falar,
+   resposta com fontes, prontuário e "Meu plantão".
+4. docs/pitch.md e docs/submissao.md para o produto novo (enfermeiro, voz, passagem), com o
+   "fora do escopo": login, notificação real, FHIR, LGPD do áudio em produção.
+5. Atualizar ou apagar docs/01-04 e docs/tasks/ (hoje descrevem o produto antigo).
+
+CRITÉRIOS DE ACEITE
+- Os 3 áudios estão no repo e transcrevem de forma que o agente entende.
+- docs/validacao.md existe com respostas marcadas.
+
+
+================================================================================
+
+TASK 005: Tela principal, seletor de enfermeiro e prontuário (A)
+
+OBJETIVO
+Trocar a tela de teste do /chat pela tela do produto: seletor de enfermeiro, lista de leitos,
+prontuário com linha do tempo e trechos acesos pelas fontes, com espaço para os componentes de B e C.
+
+CONTEXTO ATUAL
+- frontend/src/App.tsx é a tela do /chat. Depende da task 001 (tipos.ts, api.ts).
+
+ESCOPO
+1. App.tsx: estado do AGENTS.md (enfermeiros, enfermeiroId, pacientes, pacienteId, prontuario,
+   respostaVoz, fontesAtivas, filtros). Busca o prontuário de novo depois de uma resposta de voz,
+   de um assinar e de um ciente. Layout: assistente à esquerda (BotaoFalar, RespostaVoz, MeuPlantao),
+   prontuário à direita. Até B e C entregarem, usar placeholders com as mesmas props.
+2. SeletorEnfermeiro {enfermeiros, atual, onTrocar}: trocar de Paula para Marcos é a troca de plantão.
+   Mostrar nome e turno.
+3. Lista de leitos do enfermeiro atual (escala), com nome, idade e motivo da internação.
+4. Prontuario {registros, fontesAtivas, filtros, onFiltrar, onAssinar}: linha do tempo por dia e hora,
+   rascunho com destaque e botão Assinar (enfermagem e passagem); tipo "passagem" usa NotaPassagem (C).
+   Ao mudar fontesAtivas, rolar até o primeiro registro citado.
+5. Registro {registro, trechos}: marca os trechos com <mark>, usando normalizar() de texto.ts.
+6. FiltroTipos {filtros, onFiltrar}.
+7. estilos.css com os tokens do protótipo da Gabi.
+8. Botão "Usar texto" (campo de texto que chama /voz/texto) para o checkpoint das 12:00 rodar
+   antes do BotaoFalar ficar pronto.
+
+FORA DO ESCOPO
+- Gravação de áudio (006), MeuPlantao e NotaPassagem (007).
+
+CRITÉRIOS DE ACEITE
+- Com o backend rodando, dá para escolher Paula, abrir o leito 3, mandar um texto, ver o EN-n entrar
+  em rascunho e assiná-lo. Clicar numa fonte acende o trecho e rola até ele.
+- npm run build e npm run lint passam.
+
+
+================================================================================
+
+TASK 006: Botão de falar e resposta do agente (B)
+
+OBJETIVO
+O enfermeiro segura um botão, fala, e vê a transcrição, a resposta e o que o agente fez.
+
+ESCOPO
+1. BotaoFalar {enfermeiroId, pacienteId, modo, onResposta}
+   - MediaRecorder em audio/webm; segurar para gravar, soltar para enviar (também funciona com clique
+     liga/desliga, para notebook). Limite de 2 min.
+   - Estados reais da requisição: "Ouvindo", "Enviando", "Pensando", erro com "Tentar de novo".
+   - Botão "Passar plantão" que manda modo "passagem".
+   - Botão "Usar áudio de exemplo" que envia um arquivo de data/audio/ (servido pelo backend ou
+     copiado para frontend/public/audio; combinar com A).
+   - Sem permissão de microfone: mensagem clara e cai no campo de texto da task 005.
+2. RespostaVoz {resposta, onSelecionarFonte}
+   - Transcrição (para o enfermeiro conferir), resposta do agente, lista de ações em português
+     ("Leu o prontuário do leito 3", "Registrou EN-3", "Passagem de plantão detectada: Paula → Marcos").
+   - Pontos do resumo com as fontes clicáveis (chama onSelecionarFonte com as fontes do ponto).
+3. BotaoFalar.css e RespostaVoz.css com os tokens de estilos.css.
+
+CRITÉRIOS DE ACEITE
+- Gravando "como está o leito 3?" no Chrome, aparece o resumo e clicar num ponto acende o registro.
+- npm run build e npm run lint passam.
+
+
+================================================================================
+
+TASK 007: Nota de passagem e "Meu plantão" (C)
+
+OBJETIVO
+Quem assume vê as passagens recebidas, lê a nota de cada paciente com as fontes e dá ciente.
+
+ESCOPO
+1. NotaPassagem {registro, onAssinar, onSelecionarFonte}
+   - I-PASS: gravidade geral, resumo, pontos, ações, contingências, síntese de quem recebe.
+   - Cada ponto e ação com as fontes clicáveis; fonte "AUDIO-PS-n" abre o trecho na transcrição.
+   - Selo "Não mencionado no áudio" quando for o caso. Rascunho vs. ciente bem visível.
+2. MeuPlantao {enfermeiroId, onAbrirPaciente, onSelecionarFonte}
+   - GET /enfermeiros/{id}/passagens ao montar, ao trocar de enfermeiro e a cada 5 s.
+   - Card por passagem: de quem, hora, transcrição recolhível e um bloco por paciente (abre o paciente).
+   - Campo "Sua síntese" e botão "Ciente" (POST /passagens/{id}/ciente).
+3. NotaPassagem.css e MeuPlantao.css.
+
+CRITÉRIOS DE ACEITE
+- Depois da passagem da Paula, trocar para Marcos mostra a passagem; ciente assina os PA-n e o
+  prontuário mostra "Ciente: Enf. Marcos Oliveira às HH:MM".
+- npm run build e npm run lint passam.
+
+
+================================================================================
+
+TASK 008: Cache de demo com respostas reais (B, com C revisando a parte da passagem)
+
+OBJETIVO
+No palco, a demo roda igual sem depender da rede, repetindo respostas que o modelo deu de verdade.
+
+ESCOPO
+1. Cache no nível do modelo, não da resposta HTTP: as tools continuam rodando de verdade (registros e
+   passagens são criados na hora); só as chamadas à OpenAI são repetidas.
+   - Chat: uma subclasse de langchain_core.caches.BaseCache que lê e grava JSON em data/cache/,
+     chave = hash de (prompt, llm_string). Ligada com set_llm_cache em llm.py quando demo_cache != "".
+   - Transcrição: chave = hash do arquivo de áudio.
+   - DEMO_CACHE=gravar chama o modelo e grava; DEMO_CACHE=ler só lê e falha com erro claro se faltar.
+   - Arquivos: data/cache/voz_*.json (B) e data/cache/passagem_*.json (C), separados pelo prompt.
+2. backend/scripts/gravar_cache.py: reinicia o prontuário e roda o roteiro da demo inteiro com os 3
+   áudios de data/audio/ (evolução, resumo, passagem) em modo gravar. Nunca editar o cache à mão.
+3. README: como gravar e como rodar com DEMO_CACHE=ler.
+4. Teste: com DEMO_CACHE=ler e o cache gravado, o roteiro roda sem chave da OpenAI.
+
+CRITÉRIOS DE ACEITE
+- Com DEMO_CACHE=ler e sem internet, o roteiro da demo do AGENTS.md roda do começo ao fim.
+
+
+================================================================================
+
+TASK 009: README, teste em máquina limpa e ensaio (A, com todos)
+
+OBJETIVO
+Os jurados clonam, seguem o README e veem a demo funcionando.
+
+ESCOPO
+1. README.md: o que é o produto (enfermeiro, voz, passagem), como rodar backend (uv) e frontend (npm),
+   .env com OPENAI_API_KEY, OPENAI_MODEL, OPENAI_TRANSCRIBE_MODEL e DEMO_CACHE, roteiro da demo,
+   tabela de endpoints, o que não fazemos.
+2. Clonar do zero numa máquina sem nada configurado e seguir só o README, com e sem DEMO_CACHE=ler.
+   Anotar e corrigir cada passo que travar.
+3. Conferir: nenhum .env commitado, nenhum prompt citando o gabarito (grep por insulina, jejum,
+   creatinina, clonazepam em backend/prompts/), testes e lint verdes nos dois lados.
+4. Ensaio da demo duas vezes, cronometrado, e gravação do vídeo de backup.
+5. Merge final na main (só o A depois das 14:50).
+
+CRITÉRIOS DE ACEITE
+- Alguém que não escreveu o código roda a demo só pelo README.

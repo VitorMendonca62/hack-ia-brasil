@@ -2,7 +2,7 @@
 
 Hackathon Hack IA Brasil, track Saúde. 4 pessoas, ~6h de desenvolvimento, entrega às 16h00. Os jurados vão clonar e rodar o código, então tudo precisa funcionar a partir do README.
 
-O desenho técnico completo está em `docs/05-relatorio-tecnico-voz-enfermagem.md`. As tasks de cada pessoa estão em `specs/tasks.txt` (índice) e em `specs/sdd-NNN-<slug>/tasks.txt`. Leia este arquivo e depois a sua task. Os `docs/01-04` e `docs/tasks/` descrevem o produto antigo e não valem mais.
+O desenho técnico completo está em `docs/05-relatorio-tecnico-voz-enfermagem.md`. As tasks de todo mundo estão em `specs/tasks.txt`. Leia este arquivo e depois a sua task. Os `docs/01-04` e `docs/tasks/` descrevem o produto antigo e não valem mais.
 
 ## O produto
 
