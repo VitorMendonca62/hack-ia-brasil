@@ -57,9 +57,9 @@
 | A doc ficar desatualizada em relação ao código | alta | baixo | "O código prevalece"; o code-reviewer cobra a atualização da doc |
 
 ### Decisões pendentes do time (não bloqueiam esta tarefa)
-- [ ] **Caso da demo:** o pitch usa "insulina mantida em jejum para endoscopia" (Farmácia + Nutrição), mas o `data/pacientes/leito3.json` e os mocks trazem "hipocalemia com furosemida" (Clínico + Farmácia). Qual fica? (afeta A, B e C)
+- [x] **Caso da demo:** decidido em 2026-11-28 que fica **"insulina mantida com o paciente em jejum para endoscopia"** (Farmácia + Nutrição). Os dados do leito 3, os mocks e o `RESPOSTA_FIXA` precisam ser atualizados (`docs/02 §6.3`), o que afeta A, B e C.
 - [ ] **Dono da transcrição:** o esqueleto marca `transcricao.py` e `Ditar.jsx` como C; a divisão combinada diz E, depois do checkpoint. Quem fica?
-- [ ] **LLM:** o esqueleto usa o Gemini. Fica assim? (afeta B e o `.env` de todos)
+- [x] **LLM:** decidido em 2026-11-28 que fica o **Google Gemini**.
 
 ## 9. Perguntas em Aberto (bloqueantes)
 

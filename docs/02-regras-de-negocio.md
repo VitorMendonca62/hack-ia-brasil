@@ -45,5 +45,9 @@
 ## 6. Demo e dados
 6.1. Só são usados dados **sintéticos**. Nenhum dado real entra no repositório nem nos prompts.
 6.2. **Roteiro do pitch:** prontuário do leito 3 → "Revisão da equipe" → alerta "Insulina mantida com o paciente em jejum para endoscopia" (Farmácia + Nutrição) → o clique acende a prescrição e a evolução de origem → a nota de passagem aparece pronta.
-6.3. ⚠️ **Hoje o `data/pacientes/leito3.json` e os mocks têm outro caso** (hipocalemia com furosemida). É preciso decidir qual caso fica na demo; ver `specs/sdd-000-setup-sdd/tasks.md §8`.
+6.3. **Decidido (2026-11-28): o caso da demo é "insulina mantida com o paciente em jejum para endoscopia".** O `data/pacientes/leito3.json`, o `data/mocks/achados.json` e o `sintese.RESPOSTA_FIXA` ainda trazem o caso antigo (hipocalemia com furosemida) e precisam ser atualizados. O leito 3 precisa ter, no mínimo:
+   - uma **prescrição** com insulina em horário fixo (ex.: "Insulina NPH 10 UI SC às 7h");
+   - uma **evolução** com jejum para endoscopia (ex.: "Jejum a partir de 0h para EDA");
+   - de preferência, um registro de **nutrição** ou **enfermagem** que confirme o jejum, para que o alerta cite fontes de dias ou disciplinas diferentes.
+   O alerta esperado tem `agentes: ["farmacia", "nutricao"]`.
 6.4. Os prontuários de avaliação devem conter **erros plantados e documentados**, para medir quantos são achados e quantos alarmes falsos aparecem.

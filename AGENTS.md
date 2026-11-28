@@ -256,6 +256,7 @@ Contrato público = **tudo em `backend/contrato.py`** + **as rotas** (tabela "En
 | Parte C | `sintese.py`, `transcricao.py`, `NotaPassagem.jsx`, `Ditar.jsx` |
 | Parte D (Gabi) | Design (Claude Design), negócio, validação, `docs/pitch.md`, `docs/submissao.md` |
 | Parte E | Transcrição, depois do checkpoint (hoje `transcricao.py` e `Ditar.jsx` estão marcados como C; ver `specs/sdd-000-setup-sdd/tasks.md §8`) |
-| LLM | Google Gemini (`GEMINI_MODEL` no `.env`) |
+| LLM | Google Gemini (`GEMINI_MODEL` no `.env`), decidido em 2026-11-28 |
+| Caso da demo | Leito 3: "Insulina mantida com o paciente em jejum para endoscopia" (Farmácia + Nutrição), ver `docs/02 §6` |
 | Diferencial | Revisores de nota única (ex.: IA Auditora da Telepatía) olham uma nota por vez; aqui se cruzam disciplinas e dias do mesmo prontuário, sempre com prova. |
 | Regra do contrato | Todo achado traz `{registro_id, trecho}`. Sem fonte, o achado não aparece. |
