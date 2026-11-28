@@ -1,5 +1,7 @@
 # Plano: Task 001, integração com a API da OpenAI
 
+status: ready
+
 Referência: `specs/sdd-006-openai/tasks.txt`. Versões instaladas hoje: `langgraph 1.2.24`, `langchain-core 1.8.5`, `fastapi 0.165.0`, `pydantic-settings 2.16.3`.
 
 ## Decisões de design
@@ -83,6 +85,8 @@ Teste manual: com uma chave real no `backend/.env`, `POST /chat` devolve texto d
 
 ## Perguntas em aberto
 
-1. Qual modelo o time vai usar em `OPENAI_MODEL`? (Só vai no `.env`, não no código.)
-2. Os códigos HTTP da tabela estão bons, ou o frontend prefere um único código (ex.: 503) para todo erro de LLM?
-3. Qual deve ser o texto do prompt de sistema por enquanto?
+Nenhuma. Respostas:
+
+1. Modelo: `gpt-6-luna` (só no `.env`).
+2. Os códigos HTTP da tabela ficam como estão.
+3. Prompt de sistema: os arquivos de `backend/prompts/`. O `/chat` usa `clinico.md`, lido por `app/prompts.py`.

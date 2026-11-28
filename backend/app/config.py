@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,6 +9,12 @@ class Settings(BaseSettings):
 
     app_name: str = "Hack IA Brasil API"
     cors_origins: list[str] = ["http://localhost:5173"]
+
+    openai_api_key: SecretStr | None = None
+    openai_model: str | None = None
+    openai_temperature: float = 0
+    openai_timeout_seconds: float = 30
+    openai_max_retries: int = 2
 
 
 settings = Settings()

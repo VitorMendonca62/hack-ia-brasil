@@ -1,21 +1,24 @@
-"""Grafo LangGraph de exemplo.
+from functools import lru_cache
 
-Um único nó que ecoa a última mensagem. Substitua `responder` por nós que
-chamem o LLM escolhido pelo time.
-"""
-
-from langchain_core.messages import AIMessage
+import openai
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.graph.state import State
+from app.llm import get_llm, traduzir_erro
+from app.prompts import SYSTEM_PROMPT
 
 
-def responder(state: State) -> dict:
-    ultima = state["messages"][-1]
-    return {"messages": [AIMessage(content=f"Recebido: {ultima.content}")]}
+def build_graph(llm: BaseChatModel):
+    async def responder(state: State) -> dict:
+        mensagens = [SystemMessage(content=SYSTEM_PROMPT), *state["messages"]]
+        try:
+            resposta = await llm.ainvoke(mensagens)
+        except openai.APIError as exc:
+            raise traduzir_erro(exc) from exc
+        return {"messages": [resposta]}
 
-
-def build_graph():
     builder = StateGraph(State)
     builder.add_node("responder", responder)
     builder.add_edge(START, "responder")
@@ -23,4 +26,6 @@ def build_graph():
     return builder.compile()
 
 
-graph = build_graph()
+@lru_cache
+def get_graph():
+    return build_graph(get_llm())
