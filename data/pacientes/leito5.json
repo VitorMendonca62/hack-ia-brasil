@@ -2,37 +2,65 @@
   "paciente": {
     "id": "leito5",
     "leito": 5,
-    "nome": "Paciente Exemplo 5",
-    "idade": 58,
-    "motivo_internacao": "Pneumonia comunitária"
+    "nome": "Maria das Dores Silva",
+    "idade": 54,
+    "motivo_internacao": "Celulite em membro inferior direito.",
+    "dia_internacao": 2
   },
   "registros": [
     {
-      "id": "leito5-r1",
+      "id": "EV-1",
       "tipo": "evolucao",
       "dia": 1,
-      "hora": "10:00",
-      "autor": "Médico plantonista",
-      "texto": "Febre e tosse produtiva há 3 dias. Iniciado antibiótico.",
-      "status": "assinado"
+      "hora": "09:00",
+      "autor": "Dra. Helena Costa (Clínica Médica)",
+      "texto": "Paciente de 54 anos admitida com celulite em perna direita, sem sinais de gravidade. Iniciada cefalexina.",
+      "status": null
     },
     {
-      "id": "leito5-r2",
+      "id": "PR-1",
       "tipo": "prescricao",
       "dia": 1,
-      "hora": "10:30",
-      "autor": "Médico plantonista",
-      "texto": "Ceftriaxona 1 g EV 12/12h. Dipirona 1 g EV se febre.",
-      "status": "assinado"
+      "hora": "09:30",
+      "autor": "Dra. Helena Costa",
+      "texto": "Cefalexina 500mg VO 6/6h. Dipirona 1g VO 6/6h se dor ou febre. Manter membro elevado.",
+      "status": null
     },
     {
-      "id": "leito5-r3",
+      "id": "EX-1",
+      "tipo": "exame",
+      "dia": 1,
+      "hora": "10:00",
+      "autor": "Laboratório",
+      "texto": "Leucócitos 12.400/mm³. Creatinina 0,8 mg/dL.",
+      "status": null
+    },
+    {
+      "id": "EN-1",
       "tipo": "enfermagem",
+      "dia": 1,
+      "hora": "22:00",
+      "autor": "Enf. Paula Martins",
+      "texto": "Paciente orientada, deambulando sem ajuda. Membro elevado. Dor 3/10.",
+      "status": null
+    },
+    {
+      "id": "NU-1",
+      "tipo": "nutricao",
       "dia": 2,
-      "hora": "07:00",
-      "autor": "Enfermagem",
-      "texto": "Afebril na noite, SpO2 94% em ar ambiente.",
-      "status": "assinado"
+      "hora": "08:00",
+      "autor": "Nutricionista Carla Souza",
+      "texto": "Dieta geral via oral, boa aceitação.",
+      "status": null
+    },
+    {
+      "id": "EV-2",
+      "tipo": "evolucao",
+      "dia": 2,
+      "hora": "10:00",
+      "autor": "Dra. Helena Costa",
+      "texto": "Redução do eritema e da dor. Afebril há 24h. Mantenho antibiótico.",
+      "status": null
     }
   ]
 }

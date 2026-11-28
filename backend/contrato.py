@@ -8,14 +8,31 @@ NomeAgente = Literal["clinico", "enfermagem", "farmacia", "nutricao"]
 Gravidade = Literal["alta", "media", "baixa"]
 
 
-class Registro(BaseModel):
-    id: str
-    tipo: TipoRegistro
-    dia: int
-    hora: str
-    autor: str
+class Fonte(BaseModel):
+    registro_id: str
+    trecho: str
+
+
+class AcaoIPASS(BaseModel):
     texto: str
-    status: Literal["rascunho", "assinado"] | None = None
+    alerta_id: str
+
+
+class NotaIPASS(BaseModel):
+    gravidade_geral: str
+    resumo: str
+    acoes: list[AcaoIPASS]
+    contingencias: str
+    sintese_receptor: str = ""
+
+
+class Paciente(BaseModel):
+    id: str
+    leito: int
+    nome: str
+    idade: int
+    motivo_internacao: str
+    dia_internacao: int
 
 
 class NovoRegistro(BaseModel):
@@ -25,27 +42,15 @@ class NovoRegistro(BaseModel):
     autor: str
     texto: str
     status: Literal["rascunho", "assinado"] | None = None
+    nota: NotaIPASS | None = None
 
 
-class Paciente(BaseModel):
+class Registro(NovoRegistro):
     id: str
-    leito: int
-    nome: str
-    idade: int
-    motivo_internacao: str
-
-
-class Prontuario(BaseModel):
-    paciente: Paciente
-    registros: list[Registro]
-
-
-class Fonte(BaseModel):
-    registro_id: str
-    trecho: str
 
 
 class Achado(BaseModel):
+    id: str
     agente: NomeAgente
     titulo: str
     gravidade: Gravidade
@@ -54,31 +59,19 @@ class Achado(BaseModel):
     fontes: list[Fonte]
 
 
-class RespostaAgente(BaseModel):
-    agente: NomeAgente
-    achados: list[Achado]
-
-
 class Alerta(BaseModel):
     id: str
     titulo: str
     gravidade: Gravidade
-    agentes: list[str]
+    agentes: list[NomeAgente]
     achado_ids: list[str]
     fontes: list[Fonte]
+    status: Literal["aberto", "resolvido"] = "aberto"
+    resolvido_em: str | None = None
 
-
-class Acao(BaseModel):
-    texto: str
-    alerta_id: str
-
-
-class NotaIPASS(BaseModel):
-    gravidade_geral: str
-    resumo: str
-    acoes: list[Acao]
-    contingencias: str
-    sintese_receptor: str = ""
+class RespostaAgente(BaseModel):
+    agente: NomeAgente
+    achados: list[Achado]
 
 
 class PedidoSintese(BaseModel):
@@ -92,3 +85,8 @@ class RespostaSintese(BaseModel):
 
 class Transcricao(BaseModel):
     texto: str
+
+
+class Prontuario(BaseModel):
+    paciente: Paciente
+    registros: list[Registro]
