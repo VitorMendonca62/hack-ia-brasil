@@ -18,16 +18,22 @@ PREFIXOS = {
 
 _pacientes: dict[str, Paciente] = {}
 _registros: dict[str, list[Registro]] = {}
+_maior: dict[str, dict[str, int]] = {}
 
 
 def carregar():
     _pacientes.clear()
     _registros.clear()
+    _maior.clear()
     for arquivo in sorted(PASTA_DADOS.glob("*.json")):
         dados = json.loads(arquivo.read_text(encoding="utf-8"))
         p = Paciente(**dados["paciente"])
         _pacientes[p.id] = p
         _registros[p.id] = [Registro(**r) for r in dados["registros"]]
+        _maior[p.id] = {}
+        for r in _registros[p.id]:
+            prefixo, numero = r.id.split("-")
+            _maior[p.id][prefixo] = max(_maior[p.id].get(prefixo, 0), int(numero))
 
 
 def normalizar(texto: str) -> str:
@@ -53,9 +59,11 @@ def buscar_registro(paciente_id: str, registro_id: str) -> Registro | None:
 
 
 def _proximo_id(paciente_id: str, tipo: str) -> str:
+    paciente(paciente_id)
     prefixo = PREFIXOS[tipo]
-    numeros = [int(r.id.split("-")[1]) for r in registros(paciente_id) if r.id.startswith(prefixo + "-")]
-    return f"{prefixo}-{max(numeros, default=0) + 1}"
+    numero = _maior[paciente_id].get(prefixo, 0) + 1
+    _maior[paciente_id][prefixo] = numero
+    return f"{prefixo}-{numero}"
 
 
 def adicionar_registro(paciente_id: str, novo: NovoRegistro | dict) -> Registro:
