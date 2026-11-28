@@ -1,0 +1,3 @@
+Tarefa avulsa. Para tasks de cada pessoa, use specs/sdd-00X-<slug>/tasks.txt:
+  sdd-001 A · sdd-002 B · sdd-003 C · sdd-004 D (Gabi)
+As tasks oficiais de cada um estão em docs/tasks/.

@@ -1,9 +1,21 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
-venv/
-.env
+.pytest_cache/
+.ruff_cache/
+
+# Node
 node_modules/
 dist/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Misc
 *.log
 .DS_Store
+.vscode/
+.idea/

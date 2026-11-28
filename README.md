@@ -1,96 +1,100 @@
-# Hack IA Brasil - Saúde
+# Hack IA Brasil
 
-Quatro agentes de IA (clínico, enfermagem, farmácia e nutrição) leem o prontuário de um paciente internado. Um sintetizador junta os achados em alertas e escreve um rascunho da nota de passagem de plantão no formato I-PASS. Cada achado cita o trecho literal do registro de onde saiu.
+Monorepo com:
 
-## Como rodar
+- **`backend/`**: API em Python com [FastAPI](https://fastapi.tiangolo.com/) e [LangGraph](https://langchain-ai.github.io/langgraph/), gerenciada com [uv](https://docs.astral.sh/uv/).
+- **`frontend/`**: app em React + TypeScript com [Vite](https://vite.dev/).
 
-Precisa de Python 3.11+ e Node 20+. Use dois terminais, ambos abertos na raiz do repositório.
+## Requisitos
 
-### Terminal 1: backend (http://localhost:8000)
+- Python 3.11+ e `uv`
+- Node.js 20+
 
-Linux/Mac:
+## Backend
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
+cd backend
 cp .env.example .env
-cd backend
-uvicorn main:app --reload
+uv sync
+uv run fastapi dev app/main.py   # http://localhost:8000 (docs em /docs)
 ```
 
-Windows (PowerShell):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r backend\requirements.txt
-copy .env.example .env
-cd backend
-uvicorn main:app --reload
-```
-
-A documentação interativa fica em http://localhost:8000/docs.
-
-### Terminal 2: frontend (http://localhost:5173)
-
-Os comandos são os mesmos no Linux, no Mac e no Windows:
+Checagens:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+uv run pytest
+uv run ruff check .
+uv run ruff format .
 ```
 
-## Variáveis de ambiente
-
-Ficam no arquivo `.env`, na raiz do repositório. Use o `.env.example` como modelo.
-
-| Variável | Para que serve |
-|---|---|
-| `GEMINI_API_KEY` | chave da API do Gemini (https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | nome do modelo Gemini usado pelos agentes |
-
-## APIs e modelos usados
-
-- Google Gemini, chamado pelo SDK `google-genai` (em `backend/llm.py`).
-
-## Estrutura
+Estrutura:
 
 ```
 backend/
-  main.py           A  app, CORS e routers
-  contrato.py       A  modelos Pydantic do contrato
-  prontuario.py     A  pacientes, registros e trecho_existe
-  llm.py            B  chamada ao Gemini
-  agentes.py        B  agentes por especialidade
-  prompts/          B  um prompt por agente
-  sintese.py        C  alertas e nota I-PASS
-  transcricao.py    C  áudio para texto
-data/
-  pacientes/        A  prontuários de exemplo
-  mocks/            B  achados de exemplo
-  cache/
-  audio/
-frontend/src/
-  api.js            A  uma função por endpoint
-  App.jsx           A  layout
-  Prontuario.jsx    A  registros por dia
-  estilos.css       A
-  PainelEquipe.jsx  B
-  Alerta.jsx        B
-  NotaPassagem.jsx  C
-  Ditar.jsx         C
-docs/                  submissão e pitch
+├── app/
+│   ├── main.py        # app FastAPI, CORS e rotas
+│   ├── config.py      # configurações (pydantic-settings, lê .env)
+│   ├── schemas.py     # modelos de request/response
+│   ├── llm.py         # cliente da OpenAI (único lugar que o cria) e tradução de erros
+│   ├── prompts.py     # carrega os prompts de backend/prompts/
+│   ├── contrato.py    # modelos do contrato v1 (Paciente, Registro, Achado, Alerta, NotaIPASS)
+│   ├── prontuario.py  # prontuário em memória (carrega data/pacientes/*.json) e rotas /pacientes
+│   └── graph/
+│       ├── state.py   # estado do grafo
+│       └── workflow.py# definição e compilação do grafo LangGraph
+└── tests/
 ```
+
+O grafo tem um nó (`responder`) que manda a conversa para o modelo da OpenAI, com o prompt de `backend/prompts/clinico.md` como mensagem de sistema.
+
+### Configurando a OpenAI
+
+No `backend/.env`:
+
+| Variável | Obrigatória | Padrão | O quê |
+|---|---|---|---|
+| `OPENAI_API_KEY` | sim | — | chave gerada em https://platform.openai.com/api-keys |
+| `OPENAI_MODEL` | sim | — | nome do modelo (o time usa `gpt-6-luna`) |
+| `OPENAI_TEMPERATURE` | não | `0` | |
+| `OPENAI_TIMEOUT_SECONDS` | não | `30` | |
+| `OPENAI_MAX_RETRIES` | não | `2` | |
+
+O `.env` não é versionado: a chave fica só na sua máquina. Sem chave ou modelo, a API sobe normalmente e `/chat` responde 503. Os testes usam um LLM falso e não precisam de chave nem de internet.
+
+## Frontend
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev     # http://localhost:5173
+```
+
+Checagens:
+
+```bash
+npm run lint
+npm run build
+```
+
+A URL da API vem de `VITE_API_URL` (padrão `http://localhost:8000`). Todas as chamadas HTTP ficam em `src/api.ts`.
 
 ## Endpoints
 
-| Método | Rota | Resposta |
-|---|---|---|
-| GET | `/pacientes` | lista de pacientes |
-| GET | `/pacientes/{id}/prontuario` | `{paciente, registros}` |
-| POST | `/pacientes/{id}/registros` | registro criado (fica só em memória) |
-| POST | `/pacientes/{id}/agentes/{agente}` | `{agente, achados}` |
-| POST | `/pacientes/{id}/sintese` | `{alertas, nota}` |
-| POST | `/transcricao` | `{texto}` (upload no campo `audio`) |
+| Método | Rota      | Descrição                                     |
+|--------|-----------|-----------------------------------------------|
+| GET    | `/health` | Health check                                  |
+| POST   | `/chat`   | `{ "message": str }` → `{ "reply": str }` via grafo |
+| GET    | `/pacientes` | Lista de `Paciente` |
+| GET    | `/pacientes/{id}/prontuario` | `{ paciente, registros }` (404 se não existir) |
+| POST   | `/pacientes/{id}/registros` | Registro sem `id` → `Registro` com id gerado (EV-4, PA-1...) |
+
+Erros de `/chat` (corpo `{ "detail": str }`, sem detalhes internos):
+
+| Situação | Status |
+|---|---|
+| Chave ou modelo não configurados | 503 |
+| Chave inválida | 502 |
+| Rate limit | 503 |
+| Timeout | 504 |
+| Outro erro do provedor | 502 |
