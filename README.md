@@ -48,12 +48,12 @@ Ficam no arquivo `.env`, na raiz do repositório. Use o `.env.example` como mode
 
 | Variável | Para que serve |
 |---|---|
-| `GEMINI_API_KEY` | chave da API do Gemini (https://aistudio.google.com/apikey) |
-| `GEMINI_MODEL` | nome do modelo Gemini usado pelos agentes |
+| `OPENAI_API_KEY` | chave da API da OpenAI (https://platform.openai.com/api-keys) |
+| `OPENAI_MODEL` | nome do modelo da OpenAI usado pelos agentes e pela síntese |
 
 ## APIs e modelos usados
 
-- Google Gemini, chamado pelo SDK `google-genai` (em `backend/llm.py`).
+- OpenAI, chamada pelo SDK `openai` (em `backend/llm.py`), com saída estruturada (Responses API).
 
 ## Estrutura
 
@@ -62,7 +62,7 @@ backend/
   main.py           A  app, CORS e routers
   contrato.py       A  modelos Pydantic do contrato
   prontuario.py     A  pacientes, registros e trecho_existe
-  llm.py            B  chamada ao Gemini
+  llm.py            B  chamada à OpenAI
   agentes.py        B  agentes por especialidade
   prompts/          B  um prompt por agente
   sintese.py        C  alertas e nota I-PASS
@@ -104,7 +104,7 @@ docs/                  submissão e pitch
 | [`docs/01-visao-geral-arquitetura.md`](docs/01-visao-geral-arquitetura.md) | precisar entender o fluxo prontuário → agentes → síntese, as camadas ou os donos. |
 | [`docs/02-regras-de-negocio.md`](docs/02-regras-de-negocio.md) | for mexer em fontes, gravidade, alertas, nota I-PASS, ditado ou no caso da demo. |
 | [`docs/03-modelos-de-dominio.md`](docs/03-modelos-de-dominio.md) | for tocar em `backend/contrato.py`. |
-| [`docs/04-integracoes-externas.md`](docs/04-integracoes-externas.md) | for mexer em rotas, `api.js`, Gemini ou transcrição. |
+| [`docs/04-integracoes-externas.md`](docs/04-integracoes-externas.md) | for mexer em rotas, `api.js`, OpenAI ou transcrição. |
 
 > A fonte de verdade é o código. Este README é só um resumo. Guia para agentes de IA: [`AGENTS.md`](AGENTS.md).
 
