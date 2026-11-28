@@ -58,8 +58,9 @@
 
 ### Decisões pendentes do time (não bloqueiam esta tarefa)
 - [x] **Caso da demo:** decidido em 2026-11-28 que fica **"insulina mantida com o paciente em jejum para endoscopia"** (Farmácia + Nutrição). Os dados do leito 3, os mocks e o `RESPOSTA_FIXA` precisam ser atualizados (`docs/02 §6.3`), o que afeta A, B e C.
-- [ ] **Dono da transcrição:** o esqueleto marca `transcricao.py` e `Ditar.jsx` como C; a divisão combinada diz E, depois do checkpoint. Quem fica?
-- [x] **LLM:** decidido em 2026-11-28 que fica o **Google Gemini**.
+- [x] **Dono da transcrição:** fica com o C (task C4 em `docs/tasks/C.md`).
+- ~~Pergunta original:~~ o esqueleto marca `transcricao.py` e `Ditar.jsx` como C; a divisão combinada diz E, depois do checkpoint. Quem fica?
+- [x] **LLM:** decidido em 2026-11-28 trocar o Gemini pela **OpenAI**.
 
 ## 9. Perguntas em Aberto (bloqueantes)
 
@@ -74,3 +75,5 @@ _(nenhuma)_
 - [x] Sem dados reais e sem exposição da chave.
 - [x] Os donos dos arquivos foram identificados.
 - [x] As perguntas em aberto foram esgotadas.
+
+> **Atualização (2026-11-28):** o `AGENTS.md` oficial do time substituiu o desta tarefa. As skills e os `docs/01-04` foram alinhados a ele, e o contrato vale como está no `AGENTS.md`.

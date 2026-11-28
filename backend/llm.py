@@ -1,4 +1,5 @@
 # dono: B
+import json
 import os
 from pathlib import Path
 
@@ -43,6 +44,38 @@ def _ler(resposta) -> dict:
     if resposta.output_parsed is None:
         raise ErroLLM("o modelo não devolveu uma resposta no formato pedido")
     return resposta.output_parsed.model_dump()
+
+_cliente = None
+
+
+class ErroLLM(Exception):
+    pass
+
+
+def cliente():
+    global _cliente
+    if not GEMINI_API_KEY or not GEMINI_MODEL:
+        raise ErroLLM("GEMINI_API_KEY e GEMINI_MODEL precisam estar no .env")
+    if _cliente is None:
+        _cliente = genai.Client(api_key=GEMINI_API_KEY)
+    return _cliente
+
+
+def _config(schema):
+    return types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=schema,
+        temperature=0.1,
+    )
+
+
+def _ler(resposta) -> dict:
+    if not resposta.text:
+        raise ErroLLM("o modelo devolveu uma resposta vazia")
+    try:
+        return json.loads(resposta.text)
+    except json.JSONDecodeError as e:
+        raise ErroLLM(f"o modelo não devolveu JSON válido: {e}") from e
 
 
 def gerar_json(prompt: str, schema) -> dict:
