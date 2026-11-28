@@ -75,6 +75,15 @@ npm run dev
 
 A tela fica em http://localhost:5173. A URL da API vem de `VITE_API_URL` (padrão `http://localhost:8000`).
 
+### Deploy da demo
+
+1. No [Railway](https://railway.com/dashboard), crie um serviço a partir deste repositório, na raiz. O `Dockerfile` sobe a API em um processo, na porta `PORT`.
+2. Antes de publicar, monte um volume em `/app/data/pacientes`, mantenha uma réplica sem suspensão por inatividade e configure o health check em `/health`. O primeiro boot copia os prontuários fictícios para o volume sem sobrescrever os existentes. Os prontuários persistem entre deploys; a caixa de passagens continua em memória e é reiniciada.
+3. Defina `CORS_ORIGINS` no Railway como `["https://hack-ia-brasil.vercel.app"]`, gere o domínio HTTPS da API e confira `/health`.
+4. Na [Vercel](https://vercel.com/vitormendonca62s-projects/hack-ia-brasil/settings/environment-variables), defina `VITE_API_URL` para **Production** com a URL HTTPS da API, sem barra final, e faça um novo deploy do frontend. O Vite grava essa URL no build.
+
+O deploy público é só para dados fictícios. Como não há autenticação nem limite de uso por pessoa, não configure chaves de provedores nessa instância pública. As rotas básicas do prontuário funcionam sem chaves.
+
 ### Configuração (`backend/.env`)
 
 | Variável | Obrigatória | Padrão | O quê |

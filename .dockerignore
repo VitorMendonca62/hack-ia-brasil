@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!backend/
+!backend/app/
+!backend/app/**
+!backend/prompts/
+!backend/prompts/**
+!backend/pyproject.toml
+!backend/start.sh
+!backend/uv.lock
+!data/
+!data/enfermeiros.json
+!data/pacientes/
+!data/pacientes/*.json
+**/__pycache__/
