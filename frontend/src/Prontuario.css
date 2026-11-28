@@ -1,0 +1,91 @@
+.prontuario {
+  display: grid;
+  gap: 12px;
+}
+
+.abas {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.abas button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  flex: none;
+}
+
+.abas button.on {
+  background: var(--btn);
+  color: var(--btnink);
+  border-color: var(--btn);
+}
+
+.linha-tempo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dia {
+  font-size: 13px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 14px 0 4px;
+}
+
+.evento {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--line);
+  border-radius: 12px;
+  transition: background 0.3s;
+}
+
+.evento.rascunho {
+  background: var(--alertbg);
+}
+
+.evento.citado {
+  background: color-mix(in srgb, var(--marca) 35%, transparent);
+  outline: 2px solid var(--verde);
+}
+
+.hora {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.evento-corpo,
+.registro-corpo {
+  display: grid;
+  gap: 6px;
+}
+
+.rascunho-acoes {
+  justify-content: flex-start;
+}
+
+.tipo-enfermagem,
+.tipo-passagem {
+  color: var(--ok);
+}
+
+.tipo-prescricao {
+  color: var(--alert);
+}
+
+@media (max-width: 600px) {
+  .evento {
+    grid-template-columns: 48px 1fr;
+  }
+}

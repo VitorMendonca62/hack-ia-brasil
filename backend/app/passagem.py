@@ -16,6 +16,7 @@ from app.prontuario import (
     fontes_validas,
     paciente,
     registros,
+    salvar,
     substituir_rascunho_passagem,
 )
 
@@ -192,6 +193,7 @@ def ciente(passagem_id: str, sintese_receptor: str) -> Passagem:
         registro.nota.sintese_receptor = sintese_receptor
         registro.status = "assinado"
         registro.autor = f"Ciente: {nome} às {hora}"
+        salvar(item.paciente_id)
     passagem.status = "ciente"
     passagem.ciente_em = hora
     return passagem
