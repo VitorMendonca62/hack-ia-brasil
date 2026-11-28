@@ -32,6 +32,10 @@ export default function RespostaVoz({ resposta, onSelecionarFonte, enfermeiros =
         const r = ler<{ id: string }>(acao.resultado)
         return r?.id ? `Registrou ${r.id} em rascunho no ${leito(a.paciente_id)}` : acao.resultado
       }
+      case 'rascunhar_evolucao': {
+        const r = ler<{ id: string }>(acao.resultado)
+        return r?.id ? `Rascunhou a evolução das 24h (${r.id}) do ${leito(a.paciente_id)}` : acao.resultado
+      }
       case 'resumir_paciente':
         return `Resumiu o ${leito(a.paciente_id)}`
       case 'listar_enfermeiros':
