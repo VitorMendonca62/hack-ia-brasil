@@ -45,8 +45,8 @@ Rodar o fluxo da demo com A e B. Merge 3 às 12:00.
 
 ## C4. Transcrição, a task E (12:00–14:00, com corte às 14:00)
 
-1. **Teste primeiro:** confira se o Gemini aceita o áudio gravado pelo navegador (`audio/webm`). Não temos certeza de que aceita. Se não aceitar, o caminho principal da demo passa a ser o áudio de exemplo.
-2. `transcricao.py`: `POST /transcricao` recebe o arquivo, manda para o Gemini com o pedido "transcreva literalmente, em português" e devolve `{texto}`. `POST /transcricao/exemplo` faz o mesmo com o arquivo de `data/audio/` (a Gabi grava e entrega até 12:30, num formato que o Gemini aceite, como mp3).
+1. **Teste primeiro:** confira se a transcrição da OpenAI (`audio.transcriptions.create`) aceita o áudio gravado pelo navegador (`audio/webm`). Se não aceitar, o caminho principal da demo passa a ser o áudio de exemplo.
+2. `transcricao.py`: `POST /transcricao` recebe o arquivo, manda para a transcrição da OpenAI com `language="pt"` e devolve `{texto}`. `POST /transcricao/exemplo` faz o mesmo com o arquivo de `data/audio/` (a Gabi grava e entrega até 12:30, num formato que a OpenAI aceite, como mp3).
 3. `Ditar`: o painel de gravação (MediaRecorder) com o tempo correndo e "Parar e enviar", mais o botão "Usar áudio de exemplo". Mostra "Transcrevendo…", cria o registro com `POST /registros` (`tipo: "evolucao"`, dia de internação atual, `autor: "Dr. Ricardo Lima (ditado)"`) e chama `onNovoRegistro`. O App, então, busca o prontuário de novo e roda a revisão.
 4. Fazer o "Resolvido em EV-4" funcionar (passo 4 da C1).
 

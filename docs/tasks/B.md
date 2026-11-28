@@ -1,6 +1,6 @@
 # Tasks de B: os 4 agentes e o painel da equipe
 
-Leia `AGENTS.md` antes. Você é dono do wrapper do Gemini, dos 4 agentes e do painel da equipe no front. C depende do seu `llm.py`, então a task B1 vem primeiro.
+Leia `AGENTS.md` antes. Você é dono do wrapper da OpenAI, dos 4 agentes e do painel da equipe no front. C depende do seu `llm.py`, então a task B1 vem primeiro.
 
 Arquivos seus: `backend/llm.py`, `agentes.py`, `prompts/*.md`, `data/mocks/*`, `data/cache/*_agente_*.json`, `frontend/src/revisao.js`, `PainelEquipe.jsx`, `CardAgente.jsx`, `Alerta.jsx` e os `.css` desses componentes.
 
@@ -8,12 +8,12 @@ Branch: `b-agentes`.
 
 ---
 
-## B1. Wrapper do Gemini (9:40–10:15) — bloqueia C
+## B1. Wrapper da OpenAI (9:40–10:15) — bloqueia C
 
-- `llm.py` com `gerar_json(prompt, schema)` e `gerar_json_async(prompt, schema)`, usando o SDK `google-genai`.
-- Saída estruturada: `response_mime_type="application/json"` e `response_schema` com o modelo Pydantic. A versão assíncrona usa `client.aio.models.generate_content`.
-- Temperatura baixa (0 a 0.2), para a demo se repetir.
-- Lê `GEMINI_API_KEY` e `GEMINI_MODEL` do `.env`.
+- `llm.py` com `gerar_json(prompt, schema)` e `gerar_json_async(prompt, schema)`, usando o SDK `openai`.
+- Saída estruturada com a Responses API: `responses.parse(model, input, text_format=<modelo Pydantic>)`. A versão assíncrona usa `AsyncOpenAI`.
+- O `schema` precisa ser um `BaseModel` com todos os campos obrigatórios (a saída estrita não aceita defaults). Para listas, embrulhe num modelo.
+- Lê `OPENAI_API_KEY` e `OPENAI_MODEL` do `.env`.
 - Em caso de erro, lança uma exceção com uma mensagem clara. Quem chama decide o que fazer.
 
 **Pronto quando:** um teste rápido com um schema simples devolve um dict válido, e você avisou o C no grupo.

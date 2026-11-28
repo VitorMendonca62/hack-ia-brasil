@@ -38,7 +38,7 @@ Preencher `docs/submissao.md`:
 - **Quem sente:** o médico plantonista de enfermaria clínica (hipótese até a mentoria).
 - **Como resolve hoje e por que não basta:** passagem verbal ou no papel, às vezes com I-PASS ou SBAR; depende da memória de quem sai e ninguém cruza as visões das disciplinas.
 - **Demo, o que não fazemos, como a IA entra e quem faz o quê:** de `AGENTS.md`.
-- **APIs e modelos usados:** Gemini (google-genai), Claude Design e as ferramentas de IA que cada um usou para codar. Pergunte a cada pessoa.
+- **APIs e modelos usados:** OpenAI (SDK `openai`), Claude Design e as ferramentas de IA que cada um usou para codar. Pergunte a cada pessoa.
 - **Números para o pitch:** I-PASS (NEJM, 2014): erros médicos −23% e eventos adversos evitáveis −30%. Joint Commission: falhas de comunicação em cerca de 2/3 dos eventos adversos graves (fonte secundária: citar como "segundo a Joint Commission").
 - **Diferencial:** a IA Auditora da Telepatía revisa uma nota por vez; nós cruzamos várias disciplinas e vários dias do mesmo prontuário, e cada alerta mostra a fonte.
 - **Negócio:** quem paga é o hospital, via integração com os sistemas de prontuário. A internação ainda não é produto da Telepatía, o que para ela é uma oportunidade de expansão.

@@ -25,9 +25,9 @@ Enxuto e com cara de escrito por gente: nomes em português, sem comentários ex
 
 ## Stack
 
-- Backend: Python 3.11+, FastAPI, uvicorn, google-genai, python-dotenv, python-multipart. Porta 8000.
+- Backend: Python 3.11+, FastAPI, uvicorn, openai, python-dotenv, python-multipart. Porta 8000.
 - Frontend: React + Vite em JavaScript (sem TypeScript). Porta 5173. Sem biblioteca de UI.
-- Modelo: Gemini, com o nome do modelo em `GEMINI_MODEL` no `.env`.
+- Modelo: OpenAI, com a chave em `OPENAI_API_KEY` e o nome do modelo em `OPENAI_MODEL` no `.env`.
 - Sem banco: os pacientes vêm de `data/pacientes/*.json` e os registros novos ficam em memória.
 
 ## Quem é dono de quê
@@ -47,6 +47,7 @@ Enxuto e com cara de escrito por gente: nomes em português, sem comentários ex
 | frontend/src/<Componente>.css | o dono do componente |
 | README.md, .env.example | A |
 | docs/* | Gabi |
+| .agents/skills/*, .github/copilot-instructions.md, specs/* | quem usa (cada um cuida da sua pasta em `specs/`) |
 
 `estilos.css` guarda só os tokens (cores, tipografia, espaçamento) que vêm do protótipo da Gabi. O estilo de cada componente fica no `.css` do próprio componente.
 
@@ -166,6 +167,17 @@ Leito 5 é o controle: o esperado é nenhum alerta, ou no máximo um de gravidad
 O almoço não está no cronograma. Quando souberem o horário, encaixem e puxem os blocos.
 
 **Se o checkpoint das 12:00 falhar, cortes nesta ordem:** (1) a transcrição sai; (2) os alertas passam a mostrar os achados brutos de cada agente, sem juntar; (3) o filtro por tipo sai. A nota I-PASS fica sempre.
+
+## Planejar antes de codar (SDD, opcional)
+
+Para uma task não trivial, dá para planejar antes de implementar com as skills em `.agents/skills/`:
+
+1. Escreva o pedido em `specs/<id>/tasks.txt`, com uma pasta por pessoa: `sdd-001` A, `sdd-002` B, `sdd-003` C, `sdd-004` D.
+2. Rode `code-planner`. Ele gera `specs/<id>/tasks.md`; se tiver dúvida, sai com `status: blocked` e as perguntas em aberto.
+3. Rode `code-implementer` e depois `code-reviewer`, que responde `APROVADO` ou `AJUSTES NECESSARIOS`.
+4. `open-pull-request` só roda quando alguém pedir.
+
+`hackia-architecture` responde onde criar arquivos e quem é dono de quê. Este arquivo vale mais que as skills e que `docs/01-04`: se algo divergir, siga este arquivo e corrija o resto.
 
 ## Git
 
