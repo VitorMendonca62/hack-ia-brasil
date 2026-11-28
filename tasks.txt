@@ -1,0 +1,56 @@
+TASK 001: Integrar o backend com a API da OpenAI
+
+OBJETIVO
+Trocar o nó de exemplo `responder` (que só ecoa a mensagem) por uma chamada real a um LLM da
+OpenAI, mantendo a chamada dentro do grafo LangGraph e sem expor a chave fora do backend.
+
+CONTEXTO ATUAL
+- backend/app/graph/workflow.py: grafo com um único nó `responder` que devolve "Recebido: <msg>".
+- backend/app/main.py: POST /chat recebe { message } e devolve { reply } via graph.ainvoke().
+- backend/app/config.py: Settings (pydantic-settings) lê o .env do backend.
+
+ESCOPO
+1. Dependência
+   - Adicionar `langchain-openai` em backend/pyproject.toml (uv add langchain-openai).
+
+2. Configuração (backend/app/config.py e backend/.env.example)
+   - OPENAI_API_KEY (obrigatória para chamadas reais; tipo SecretStr, nunca logada nem devolvida).
+   - OPENAI_MODEL (nome do modelo, configurável; sem valor fixo no código além de um default).
+   - OPENAI_TEMPERATURE (opcional, default 0).
+   - OPENAI_TIMEOUT_SECONDS (opcional, default 30) e OPENAI_MAX_RETRIES (opcional, default 2).
+   - Atualizar backend/.env.example só com placeholders (nenhuma chave real).
+
+3. Cliente do LLM (novo arquivo backend/app/llm.py)
+   - Função `get_llm()` que cria e reutiliza um `ChatOpenAI` a partir das Settings.
+   - Único lugar do projeto que instancia o cliente da OpenAI.
+
+4. Grafo (backend/app/graph/workflow.py)
+   - O nó `responder` passa `state["messages"]` para o LLM (de forma assíncrona, `ainvoke`)
+     e devolve a resposta como nova mensagem no estado.
+   - Incluir uma mensagem de sistema simples, definida em um único lugar (ex.: backend/app/prompts.py).
+   - `build_graph()` deve aceitar um LLM injetado (para testes) e usar `get_llm()` por padrão.
+
+5. API (backend/app/main.py)
+   - Contrato de POST /chat continua igual: { "message": str } -> { "reply": str }.
+   - Erros da OpenAI (chave ausente/inválida, timeout, rate limit) viram resposta HTTP clara
+     (ex.: 503 ou 502 com mensagem genérica), sem vazar detalhes internos nem a chave.
+   - Se OPENAI_API_KEY não estiver configurada, a API sobe normalmente e /chat responde 503.
+
+6. Testes (backend/tests/)
+   - Nenhum teste chama a OpenAI de verdade: usar um LLM fake (ex.: FakeListChatModel do
+     langchain_core) injetado no grafo ou via override de dependência.
+   - Cobrir: resposta de sucesso, erro do provedor -> status HTTP esperado, chave ausente -> 503.
+
+7. Documentação
+   - README.md: variáveis novas, como obter/configurar a chave e como rodar com o LLM real.
+
+FORA DO ESCOPO
+- Streaming de resposta, histórico de conversa persistente, múltiplos agentes, tools/function calling.
+- Mudanças no frontend (o contrato de /chat não muda).
+
+CRITÉRIOS DE ACEITE
+- Com OPENAI_API_KEY válida no backend/.env, POST /chat devolve uma resposta gerada pelo modelo
+  configurado em OPENAI_MODEL, e o frontend exibe essa resposta sem alterações.
+- Sem a chave, a API sobe e /chat retorna 503 com mensagem clara.
+- A chave não aparece em logs, respostas, testes nem em arquivos versionados.
+- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam sem acesso à internet.
