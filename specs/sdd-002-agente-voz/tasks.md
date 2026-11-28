@@ -294,3 +294,13 @@ Nenhuma bloqueante. Itens para confirmar no grupo, já com a decisão padrão de
 - [x] Sem dados reais e sem exposição da chave (nada de chave ou áudio em log).
 - [x] Os donos dos arquivos tocados foram identificados (só arquivos de B; `main.py` é do A).
 - [x] As perguntas em aberto foram esgotadas (as restantes têm decisão padrão).
+
+## 11. Adendo na implementação: paciente pelo nome falado
+
+Pedido do B durante a implementação: o enfermeiro diz o nome do paciente no áudio ("seu José", "dona Maria do 5") e o sistema tem que achar o paciente.
+
+- `ferramentas.resolver_paciente(referencia) -> (paciente_id | None, erro)`: aceita id (`leito3`), número do leito ("leito 3", "o do 3") ou nome, sem acento, ignorando "seu", "dona" etc., com tolerância a erro de transcrição (`difflib`, sem dependência nova).
+- `ler_prontuario`, `registrar_evolucao`, `resumir_paciente` e `preparar_passagem` passam o `paciente_id` recebido do modelo por ela. O nome da tool e do argumento não mudam (tabela do `AGENTS.md`).
+- Nome desconhecido, ambíguo ou nome e leito que não batem ("José do leito 5") voltam como texto para o agente perguntar; nada é gravado.
+- O prompt do assistente manda passar o que foi falado e diz que o paciente falado vence o paciente aberto na tela.
+- `AcaoVoz.resultado` é `str` no contrato: o artifact vai serializado em JSON (o resumo fica em `{"pontos": [...]}`).
