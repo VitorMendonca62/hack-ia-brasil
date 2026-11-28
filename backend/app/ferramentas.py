@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 
 from fastapi import HTTPException
 from langchain_core.runnables import RunnableConfig
-from langchain_core.tools import tool
+from langchain_core.tools import ToolException, tool
 from pydantic import BaseModel
 
 from app import enfermeiros, prontuario
@@ -104,7 +104,7 @@ def listar_pacientes(config: RunnableConfig) -> tuple[str, None]:
     try:
         leitos = enfermeiros.enfermeiro(_sessao(config).get("enfermeiro_id", "")).leitos
     except HTTPException as exc:
-        return exc.detail, None
+        raise ToolException(exc.detail) from exc
     linhas = []
     for pid in leitos:
         p = prontuario.paciente(pid)
@@ -122,7 +122,7 @@ def ler_prontuario(
     """Lê os registros de um paciente (id, leito ou nome falado), com filtro por tipo e dia."""
     paciente_id, erro = resolver_paciente(paciente_id)
     if erro:
-        return erro, None
+        raise ToolException(erro)
     registros = prontuario.registros(paciente_id)
     escolhidos = [
         r
@@ -140,12 +140,12 @@ def registrar_evolucao(
     sessao = _sessao(config)
     paciente_id, erro = resolver_paciente(paciente_id)
     if erro:
-        return erro, None
+        raise ToolException(erro)
     try:
         p = prontuario.paciente(paciente_id)
         autor = enfermeiros.enfermeiro(sessao.get("enfermeiro_id", "")).nome
     except HTTPException as exc:
-        return exc.detail, None
+        raise ToolException(exc.detail) from exc
     ditado = sessao.get("transcricao") or ""
     corpo = texto + (f"\n\nDitado: {ditado}" if ditado else "")
     registro = prontuario.adicionar_registro(
@@ -167,7 +167,7 @@ async def resumir_paciente(paciente_id: str, config: RunnableConfig) -> tuple[st
     """Resume um paciente (id, leito ou nome falado), cada ponto com a fonte no prontuário."""
     paciente_id, erro = resolver_paciente(paciente_id)
     if erro:
-        return erro, None
+        raise ToolException(erro)
     registros = prontuario.registros(paciente_id)
     prompt = PROMPT_RESUMO.replace("{criterios}", ENFERMAGEM).replace(
         "{prontuario}", formatar(registros)
@@ -200,7 +200,7 @@ async def preparar_passagem(para: str, paciente_ids: list[str], config: Runnable
     for referencia in paciente_ids:
         pid, erro = resolver_paciente(referencia)
         if erro:
-            return f"Não foi possível preparar a passagem: {erro}", None
+            raise ToolException(f"Não foi possível preparar a passagem: {erro}")
         ids.append(pid)
     try:
         ps = await _talvez_await(
@@ -209,7 +209,7 @@ async def preparar_passagem(para: str, paciente_ids: list[str], config: Runnable
             )
         )
     except (ValueError, HTTPException) as exc:
-        return f"Não foi possível preparar a passagem: {_motivo(exc)}", None
+        raise ToolException(f"Não foi possível preparar a passagem: {_motivo(exc)}") from exc
     return f"Passagem {ps.id} preparada de {ps.de} para {ps.para}.", ps
 
 
@@ -221,7 +221,7 @@ async def entregar_passagem(passagem_id: str, config: RunnableConfig):
     try:
         ps = await _talvez_await(passagem.entregar(passagem_id))
     except (ValueError, KeyError, HTTPException) as exc:
-        return f"Não foi possível entregar a passagem: {_motivo(exc)}", None
+        raise ToolException(f"Não foi possível entregar a passagem: {_motivo(exc)}") from exc
     return f"Passagem {ps.id} entregue para {ps.para}.", ps
 
 
@@ -238,3 +238,6 @@ FERRAMENTAS = [
     preparar_passagem,
     entregar_passagem,
 ]
+
+for _ferramenta in FERRAMENTAS:
+    _ferramenta.handle_tool_error = True
