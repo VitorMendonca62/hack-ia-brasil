@@ -1,12 +1,12 @@
 TASK 002: Endpoint dos 4 agentes (B2)
 
 OBJETIVO
-Portar os agentes para backend/app/ e expor POST /pacientes/{id}/agentes/{agente}, que lê o
+Criar do zero, em backend/app/, o endpoint POST /pacientes/{id}/agentes/{agente}, que lê o
 prontuário inteiro do paciente, pede achados ao modelo e devolve só os achados com fonte válida.
 
 CONTEXTO ATUAL
-- O agentes.py antigo se perdeu no merge do PR #5. Referência: `git show 312191e:backend/agentes.py`
-  (usa imports sem `app.`, `ErroLLM` e o `gerar_json_async` antigo, que não existem mais).
+- Não existe backend/app/agentes.py. A implementação é nova: não reaproveitar código de commits
+  antigos.
 - backend/app/llm.py tem `get_llm()`, `traduzir_erro(exc)` e `LLMIndisponivel`. Falta `gerar_json_async`.
 - backend/app/prompts.py tem `carregar_prompt(nome)`, que lê backend/prompts/<nome>.md.
 - backend/prompts/ já tem clinico.md, enfermagem.md, farmacia.md, nutricao.md e comum.md.
@@ -25,8 +25,8 @@ ESCOPO
    1. Busca os registros com `registros(paciente_id)`, ignorando os de tipo `passagem`.
    2. Formata cada registro numa linha: `[PR-3 | prescricao | Dia 3 11:30 | Dr. Ricardo Lima] texto`.
    3. Monta o prompt: o arquivo do agente em `prompts/` + as regras comuns (`comum.md`) + os registros.
-      Incluir um cabeçalho do paciente (idade, motivo da internação, dia de internação), como no
-      agentes.py antigo.
+      Antes dos registros, um cabeçalho curto do paciente (idade, motivo da internação, dia de
+      internação), para o modelo saber qual é o "hoje".
    4. Chama `gerar_json_async` com o schema de uma lista de achados embrulhada num modelo
       (`{achados: [AchadoModelo]}`), sem `id` e sem `agente` (o modelo não gera nenhum dos dois).
    5. Para cada fonte, confere com `trecho_existe`. Remove as fontes inválidas (e as repetidas) e
