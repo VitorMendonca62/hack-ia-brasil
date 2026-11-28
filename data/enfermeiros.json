@@ -1,0 +1,4 @@
+[
+  {"id": "paula", "nome": "Enf. Paula Martins", "turno": "noite", "leitos": ["leito3", "leito5"]},
+  {"id": "marcos", "nome": "Enf. Marcos Oliveira", "turno": "dia", "leitos": ["leito3", "leito5"]}
+]
