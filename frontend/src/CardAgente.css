@@ -1,0 +1,43 @@
+.card-agente {
+  --cor-agente: var(--cor-clinico, #2563eb);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cor-borda, #e2e8f0);
+  border-left: 4px solid var(--cor-agente);
+  border-radius: var(--raio, 8px);
+  background: var(--cor-superficie, #fff);
+  font-size: 16px;
+}
+
+.card-agente--enfermagem { --cor-agente: var(--cor-enfermagem, #db2777); }
+.card-agente--farmacia { --cor-agente: var(--cor-farmacia, #7c3aed); }
+.card-agente--nutricao { --cor-agente: var(--cor-nutricao, #16a34a); }
+
+.card-agente__icone { font-size: 24px; line-height: 1; }
+.card-agente__nome { font-weight: 600; color: var(--cor-texto, #0f172a); }
+
+.card-agente__estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor-texto-suave, #64748b);
+}
+
+.card-agente--nao_revisado { opacity: 0.7; }
+.card-agente--concluido .card-agente__estado { color: var(--cor-agente); }
+.card-agente--erro .card-agente__estado { color: var(--cor-alta, #dc2626); }
+
+.card-agente__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--cor-borda, #e2e8f0);
+  border-top-color: var(--cor-agente);
+  border-radius: 50%;
+  animation: card-agente-girar 0.8s linear infinite;
+}
+
+@keyframes card-agente-girar {
+  to { transform: rotate(360deg); }
+}
