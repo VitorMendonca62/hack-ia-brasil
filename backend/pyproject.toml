@@ -5,6 +5,7 @@ description = "API do Hack IA Brasil (FastAPI + LangGraph)"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi[standard]",
+    "langchain-openai>=1.8.5",
     "langgraph",
     "pydantic-settings",
 ]
