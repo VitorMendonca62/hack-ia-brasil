@@ -1,6 +1,6 @@
 # Plano: Task 001, integração com a API da OpenAI
 
-Referência: `tasks.txt`. Versões instaladas hoje: `langgraph 1.2.24`, `langchain-core 1.8.5`, `fastapi 0.165.0`, `pydantic-settings 2.16.3`.
+Referência: `specs/sdd-006-openai/tasks.txt`. Versões instaladas hoje: `langgraph 1.2.24`, `langchain-core 1.8.5`, `fastapi 0.165.0`, `pydantic-settings 2.16.3`.
 
 ## Decisões de design
 
