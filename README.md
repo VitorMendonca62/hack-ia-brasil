@@ -94,3 +94,36 @@ docs/                  submissão e pitch
 | POST | `/pacientes/{id}/agentes/{agente}` | `{agente, achados}` |
 | POST | `/pacientes/{id}/sintese` | `{alertas, nota}` |
 | POST | `/transcricao` | `{texto}` (upload no campo `audio`) |
+
+## Documentação e Spec-Driven Development (SDD)
+
+### Documentação técnica
+
+| Documento | Consulte quando... |
+|---|---|
+| [`docs/01-visao-geral-arquitetura.md`](docs/01-visao-geral-arquitetura.md) | precisar entender o fluxo prontuário → agentes → síntese, as camadas ou os donos. |
+| [`docs/02-regras-de-negocio.md`](docs/02-regras-de-negocio.md) | for mexer em fontes, gravidade, alertas, nota I-PASS, ditado ou no caso da demo. |
+| [`docs/03-modelos-de-dominio.md`](docs/03-modelos-de-dominio.md) | for tocar em `backend/contrato.py`. |
+| [`docs/04-integracoes-externas.md`](docs/04-integracoes-externas.md) | for mexer em rotas, `api.js`, Gemini ou transcrição. |
+
+> A fonte de verdade é o código. Este README é só um resumo. Guia para agentes de IA: [`AGENTS.md`](AGENTS.md).
+
+### Como trabalhar com SDD
+
+Antes de implementar uma tarefa não trivial, escreve-se um **plano técnico** que liga cada decisão às regras de `docs/`.
+
+1. **Escreva a tarefa** em `specs/<feature-id>/tasks.txt`: o que precisa ser feito e por quê.
+2. **Gere o plano** com a skill [`code-planner`](.agents/skills/code-planner/SKILL.md). Ela produz `specs/<feature-id>/tasks.md`. Se houver ambiguidade, o plano sai com `status: blocked` e uma seção **Perguntas em Aberto**.
+3. **Revise o plano** com quem consome o seu contrato (ex.: C revisa o plano de B).
+4. **Implemente** com a skill [`code-implementer`](.agents/skills/code-implementer/SKILL.md).
+5. **Revise** com a skill [`code-reviewer`](.agents/skills/code-reviewer/SKILL.md) antes de commit/PR.
+6. **(Opcional) Abra o PR** com a skill [`open-pull-request`](.agents/skills/open-pull-request/SKILL.md), só quando pedido.
+7. **Atualize o `CHANGELOG.md`** se mudou o contrato.
+
+**Convenções:**
+
+- `specs/` é **versionado**, com uma pasta por parte: `sdd-001` A · `sdd-002` B · `sdd-003` C · `sdd-004` D · `sdd-005` E.
+- Nenhuma decisão entra no plano sem citar uma seção de `docs/01-04`.
+- Latência, custo de tokens, paralelismo dos agentes e validação das fontes são **critérios de aceitação implícitos**.
+- Mudanças no contrato seguem o §6 do `AGENTS.md`: avisar o time, atualizar os mocks e o `api.js` e registrar no `CHANGELOG.md`.
+- Trabalhe em branch e abra PR; não faça push direto na `main`.
