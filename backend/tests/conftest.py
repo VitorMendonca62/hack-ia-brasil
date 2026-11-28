@@ -1,8 +1,10 @@
+import shutil
+
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.language_models import FakeListChatModel
 
-from app import config
+from app import config, prontuario
 from app.graph import build_graph, get_graph
 from app.llm import get_llm
 from app.main import app
@@ -34,3 +36,14 @@ def settings(monkeypatch):
 
     yield aplicar
     limpar_cache()
+
+
+@pytest.fixture(autouse=True)
+def pacientes_temporarios(tmp_path, monkeypatch):
+    pasta = tmp_path / "pacientes"
+    shutil.copytree(prontuario.PASTA_DADOS, pasta)
+    monkeypatch.setattr(prontuario, "PASTA_DADOS", pasta)
+    prontuario.carregar()
+    yield
+    monkeypatch.undo()
+    prontuario.carregar()

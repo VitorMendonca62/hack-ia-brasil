@@ -20,21 +20,36 @@ PREFIXOS = {
 _pacientes: dict[str, Paciente] = {}
 _registros: dict[str, list[Registro]] = {}
 _maior: dict[str, dict[str, int]] = {}
+_arquivos: dict[str, Path] = {}
 
 
 def carregar():
     _pacientes.clear()
     _registros.clear()
     _maior.clear()
+    _arquivos.clear()
     for arquivo in sorted(PASTA_DADOS.glob("*.json")):
         dados = json.loads(arquivo.read_text(encoding="utf-8"))
         p = Paciente(**dados["paciente"])
         _pacientes[p.id] = p
+        _arquivos[p.id] = arquivo
         _registros[p.id] = [Registro(**r) for r in dados["registros"]]
         _maior[p.id] = {}
         for r in _registros[p.id]:
             prefixo, numero = r.id.split("-")
             _maior[p.id][prefixo] = max(_maior[p.id].get(prefixo, 0), int(numero))
+
+
+def salvar(paciente_id: str) -> None:
+    lista = []
+    for r in registros(paciente_id):
+        dados = {"id": r.id, **r.model_dump(mode="json", exclude={"id"})}
+        if dados["nota"] is None:
+            del dados["nota"]
+        lista.append(dados)
+    conteudo = {"paciente": paciente(paciente_id).model_dump(mode="json"), "registros": lista}
+    texto = json.dumps(conteudo, ensure_ascii=False, indent=2)
+    _arquivos[paciente_id].write_text(texto, encoding="utf-8")
 
 
 def normalizar(texto: str) -> str:
@@ -69,6 +84,7 @@ def adicionar_registro(paciente_id: str, novo: NovoRegistro | dict) -> Registro:
         novo = NovoRegistro(**novo)
     registro = Registro(id=_proximo_id(paciente_id, novo.tipo), **novo.model_dump())
     _registros[paciente_id].append(registro)
+    salvar(paciente_id)
     return registro
 
 
@@ -76,6 +92,7 @@ def remover_registro(paciente_id: str, registro_id: str) -> None:
     registro = buscar_registro(paciente_id, registro_id)
     if registro is not None:
         _registros[paciente_id].remove(registro)
+        salvar(paciente_id)
 
 
 def trecho_existe(paciente_id: str, registro_id: str, trecho: str) -> bool:
@@ -114,6 +131,7 @@ def assinar(paciente_id: str, registro_id: str, enfermeiro_id: str) -> Registro:
         raise HTTPException(409, "Só rascunhos de enfermagem ou de passagem podem ser assinados")
     registro.status = "assinado"
     registro.autor = f"Assinado por {nome} às {datetime.now().strftime('%H:%M')}"
+    salvar(paciente_id)
     return registro
 
 

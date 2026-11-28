@@ -1,0 +1,139 @@
+.falar {
+  display: grid;
+  gap: 10px;
+}
+
+.sugestao {
+  border: 1px solid var(--line);
+  min-height: 40px;
+  text-align: left;
+}
+
+.compositor,
+.gravando {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.compositor input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+
+.compositor input:focus-visible {
+  outline: none;
+}
+
+.compositor:focus-within {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.micb,
+.rb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  touch-action: none;
+}
+
+.micb {
+  background: var(--verde);
+  color: #fff;
+}
+
+.rb {
+  background: var(--soft);
+  color: var(--ink);
+  width: 44px;
+  height: 44px;
+}
+
+.rb.enviar {
+  background: var(--verde);
+  color: #fff;
+  width: 48px;
+  height: 48px;
+}
+
+.micb svg,
+.rb svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ponto-vivo {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--laranja);
+  flex: none;
+  animation: pulso 1.4s infinite;
+}
+
+@keyframes pulso {
+  0% {
+    box-shadow: 0 0 0 0 rgb(194 65 12 / 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(194 65 12 / 0);
+  }
+}
+
+.tempo {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--laranja);
+  min-width: 40px;
+}
+
+.onda {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 28px;
+  overflow: hidden;
+}
+
+.onda i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--laranja);
+  height: 30%;
+  animation: onda 0.9s ease-in-out infinite;
+}
+
+@keyframes onda {
+  50% {
+    height: 95%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ponto-vivo,
+  .onda i {
+    animation: none;
+  }
+  .onda i {
+    height: 60%;
+  }
+}
+
+.digitando {
+  font-size: 13px;
+  color: var(--mute);
+  padding: 0 8px;
+}

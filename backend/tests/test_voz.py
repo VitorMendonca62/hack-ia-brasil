@@ -119,6 +119,18 @@ def test_passagem_invalida_agente_pergunta(llm, passagem_falsa):
     assert resp.status_code == 200
     assert resp.json()["resposta"] == "Para quem é a passagem?"
     assert resp.json()["passagem"] is None
+    assert resp.json()["acoes"] == []
+
+
+def test_evolucao_recusada_nao_aparece_como_acao(llm):
+    llm(
+        chamada("registrar_evolucao", paciente_id="Pedro", texto="x"),
+        chamada("listar_pacientes", n=2),
+        AIMessage(content="Qual paciente?"),
+    )
+    dados = enviar(texto="registra pro Pedro").json()
+    assert [a["tool"] for a in dados["acoes"]] == ["listar_pacientes"]
+    assert dados["registros"] == []
 
 
 def test_enfermeiro_inexistente_404_sem_modelo(llm):
@@ -152,6 +164,18 @@ def test_voz_transcreve_com_vocabulario(llm, monkeypatch):
     assert recebido["nome"] == "fala.webm"
     assert "José Carlos Ferreira" in recebido["vocabulario"]
     assert "Maria das Dores Silva" in recebido["vocabulario"]
+
+
+def test_vocabulario_longo_guarda_os_nomes():
+    for _ in range(30):
+        prontuario.adicionar_registro(
+            "leito3",
+            {"tipo": "prescricao", "dia": 3, "hora": "08:00", "autor": "Dr.", "texto": "x" * 50},
+        )
+    vocabulario = voz.vocabulario_de("paula")
+    assert len(vocabulario) == voz.MAX_VOCABULARIO
+    assert vocabulario.startswith("Enf. Paula Martins")
+    assert "José Carlos Ferreira" in vocabulario
 
 
 def test_voz_audio_grande_413(monkeypatch):

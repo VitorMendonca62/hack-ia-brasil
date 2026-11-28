@@ -20,7 +20,7 @@ def vocabulario_de(enfermeiro_id: str) -> str:
         partes.append(prontuario.paciente(pid).nome)
         prescricoes += [r.texto for r in prontuario.registros(pid) if r.tipo == "prescricao"]
     texto = ". ".join(partes + prescricoes)
-    return texto[-MAX_VOCABULARIO:] if len(texto) > MAX_VOCABULARIO else texto
+    return texto[:MAX_VOCABULARIO]
 
 
 @router.post("/voz/texto")

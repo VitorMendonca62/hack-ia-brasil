@@ -1,0 +1,66 @@
+.nota-passagem {
+  display: grid;
+  gap: 10px;
+}
+
+.nota-bloco ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.ponto {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ponto:hover {
+  border-color: var(--mute);
+}
+
+.fontes {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.trecho-audio {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--verde);
+  background: var(--card);
+  border-radius: 0 10px 10px 0;
+  font-size: 15px;
+}
+
+.gravidade.g-instavel {
+  background: var(--laranja);
+  color: #fff;
+}
+
+.gravidade.g-atencao {
+  background: var(--alertbg);
+  color: var(--alert);
+}
+
+.gravidade.g-estavel {
+  background: var(--okbg);
+  color: var(--ok);
+}
+
+.sintese {
+  background: var(--okbg);
+  border-radius: 12px;
+  padding: 10px 12px;
+}

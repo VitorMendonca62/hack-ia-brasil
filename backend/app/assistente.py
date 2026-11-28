@@ -83,7 +83,7 @@ def montar_resposta(mensagens: list, transcricao: str) -> RespostaVoz:
             continue
         for chamada in m.tool_calls:
             saida = saidas.get(chamada["id"])
-            if saida is None:
+            if saida is None or saida.status == "error":
                 continue
             artifact = saida.artifact
             resultado = saida.content if artifact is None else _serializar(artifact)

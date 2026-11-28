@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -65,3 +67,16 @@ def test_cors_127():
         headers={"Origin": "http://127.0.0.1:5173", "Access-Control-Request-Method": "GET"},
     )
     assert resp.headers.get("access-control-allow-origin") == "http://127.0.0.1:5173"
+
+
+def test_registro_novo_fica_salvo_no_json():
+    novo = {**NOVA_EVOLUCAO, "tipo": "enfermagem", "status": "rascunho"}
+    criado = client.post("/pacientes/leito3/registros", json=novo).json()
+    client.post(
+        f"/pacientes/leito3/registros/{criado['id']}/assinar", json={"enfermeiro_id": "paula"}
+    )
+    prontuario.carregar()
+    salvo = prontuario.buscar_registro("leito3", criado["id"])
+    assert salvo.status == "assinado"
+    arquivo = json.loads((prontuario.PASTA_DADOS / "leito3.json").read_text(encoding="utf-8"))
+    assert "nota" not in arquivo["registros"][0]
