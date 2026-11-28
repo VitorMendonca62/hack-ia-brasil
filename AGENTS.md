@@ -1,262 +1,175 @@
-# AGENTS.md — Hack IA Brasil (Saúde)
+# Contexto do projeto (leia antes de qualquer tarefa)
 
-> Fonte de verdade para agentes de IA e para o time.
-> Em caso de divergência entre este arquivo e o código, **o código prevalece**: corrija este arquivo.
+Hackathon Hack IA Brasil, track Saúde. 4 pessoas, ~6h de desenvolvimento, entrega às 16h00. Os jurados vão clonar e rodar o código, então tudo precisa funcionar a partir do README.
 
-Quatro agentes de IA (clínico, enfermagem, farmácia e nutrição) leem o prontuário de um paciente internado. Um sintetizador junta os achados em alertas e escreve um rascunho da nota de passagem de plantão no formato **I-PASS**. **Cada achado cita o trecho literal do registro de onde saiu.**
+Cada pessoa tem um arquivo de tasks em `docs/tasks/`. Leia este arquivo e depois o seu.
 
----
+## O produto
 
-## 1. Comandos do Projeto
+Na troca de plantão da enfermaria, quem assume recebe o prontuário picado por disciplina e por dia. Riscos que só aparecem cruzando prescrição, enfermagem, nutrição e exames passam despercebidos.
 
-Rode tudo a partir da **raiz do repositório**, salvo quando indicado.
+Uma equipe de 4 agentes de IA (clínico, enfermagem, farmácia, nutrição) lê o prontuário inteiro de um paciente internado. Um sintetizador junta os achados em alertas e escreve uma nota de passagem I-PASS, que entra no prontuário como rascunho para o médico assinar. Todo achado cita o trecho literal do registro de onde saiu.
 
-| Comando | Descrição | Quando usar |
-|---|---|---|
-| `python3 -m venv .venv && source .venv/bin/activate` | Cria e ativa o ambiente virtual (Windows: `.venv\Scripts\Activate.ps1`). | Primeira vez. |
-| `pip install -r backend/requirements.txt` | Instala as dependências do backend. | Primeira vez ou após mudar `requirements.txt`. |
-| `cp .env.example .env` | Cria o `.env` na raiz (preencha `GEMINI_API_KEY` e `GEMINI_MODEL`). | Primeira vez. **Nunca commitar o `.env`.** |
-| `cd backend && uvicorn main:app --reload` | Sobe a API em `http://localhost:8000` (docs em `/docs`). | Desenvolvimento. |
-| `python -m compileall -q backend` | Checagem mínima de sintaxe do backend. | Antes de commit/PR. |
-| `cd backend && pytest` | Roda os testes do backend (quando houver `backend/tests/`). | Antes de commit/PR. |
-| `cd frontend && npm install` | Instala as dependências do frontend. | Primeira vez ou após mudar `package.json`. |
-| `cd frontend && npm run dev` | Sobe o frontend em `http://localhost:5173`. | Desenvolvimento. |
-| `cd frontend && npm run lint` | Lint do frontend (oxlint). | Antes de commit/PR. |
-| `cd frontend && npm run build` | Build de produção (Vite). | Antes de PR e antes da demo. |
+## Regras que valem para todo mundo
 
-> Ainda não há `pytest` nem lint de Python no `requirements.txt`. Se alguém adicionar, atualize esta tabela.
+1. **Sem fonte, sem achado.** Todo achado traz `fontes: [{registro_id, trecho}]`. O backend confere se cada `trecho` existe no registro (`trecho_existe`). Fonte inválida é removida, e o achado que fica sem nenhuma fonte é descartado.
+2. **Nada de fingir.** Os prompts dos agentes não podem mencionar os riscos plantados (insulina, jejum, creatinina, clonazepam etc.). O gabarito abaixo serve só para testar. O cache de demo guarda respostas reais do modelo, nunca respostas escritas à mão.
+3. **Só edite os arquivos que são seus** (tabela abaixo). Se precisar mudar algo de outra pessoa, peça para ela.
+4. **O contrato está congelado.** Mudanças só com o OK da Gabi e do A, avisando no grupo.
+5. **Nenhuma dependência nova** sem avisar no grupo.
+6. **Nunca commite o `.env`.** A chave fica só na sua máquina.
 
----
+## Estilo de código
 
-## 2. Arquitetura e Padrões
+Enxuto e com cara de escrito por gente: nomes em português, sem comentários explicando o óbvio, sem docstrings longas, sem abstrações que ninguém pediu. Funções pequenas. Em caso de dúvida, a solução mais simples que funciona na demo.
 
-Backend FastAPI com **um módulo por responsabilidade**, cada um com o seu `APIRouter` registrado em `main.py`. O frontend é React (JSX) com Vite e **uma função por endpoint** em `api.js`. O LLM é o **Google Gemini**, via `google-genai`, chamado **só** em `backend/llm.py`.
+## Stack
 
-```
-Frontend (React/JSX)
-  App.jsx ─ Prontuario.jsx            (linha do tempo por dia)
-          └ PainelEquipe.jsx ─ Alerta.jsx
-                 │  1. POST /pacientes/{id}/agentes/{agente}  × 4 (em paralelo no front)
-                 │  2. POST /pacientes/{id}/sintese  {achados}
-                 └ NotaPassagem.jsx · Ditar.jsx
-                          │ HTTP/JSON  (api.js)
-Backend (FastAPI)  main.py
-  prontuario.py  pacientes, registros, trecho_existe()
-  agentes.py     1 agente por chamada → llm.gerar_json() → valida fontes
-  sintese.py     achados → alertas + NotaIPASS
-  transcricao.py áudio → texto
-  llm.py         ÚNICO ponto de chamada ao Gemini
-  contrato.py    todos os modelos Pydantic (o contrato do time)
-```
+- Backend: Python 3.11+, FastAPI, uvicorn, google-genai, python-dotenv, python-multipart. Porta 8000.
+- Frontend: React + Vite em JavaScript (sem TypeScript). Porta 5173. Sem biblioteca de UI.
+- Modelo: Gemini, com o nome do modelo em `GEMINI_MODEL` no `.env`.
+- Sem banco: os pacientes vêm de `data/pacientes/*.json` e os registros novos ficam em memória.
 
-| Padrão | Onde | Por quê |
-|---|---|---|
-| Módulo = router + lógica | `backend/*.py` | Cada parte (A, B, C) tem arquivos próprios, o que gera pouco conflito. |
-| Contrato único | `backend/contrato.py` | É o que liga as partes, e todos importam dele. |
-| Saída estruturada | `llm.gerar_json(prompt, schema)` | O agente devolve JSON validado por Pydantic, nunca texto livre. |
-| Validação de fonte por código | `prontuario.trecho_existe()` | A regra "sem fonte, sem achado" não depende do prompt. |
-| Mocks primeiro | `data/mocks/achados.json`, `sintese.RESPOSTA_FIXA` | O front funciona antes de o LLM estar pronto. |
-| Uma função por endpoint | `frontend/src/api.js` | Os componentes nunca chamam `fetch` direto. |
+## Quem é dono de quê
 
-Detalhes: [`docs/01-visao-geral-arquitetura.md`](docs/01-visao-geral-arquitetura.md).
-
----
-
-## 3. Princípios de Decisão
-
-- **Código prevalece sobre documentação.**
-- **Sem fonte, sem achado:** todo `Achado` traz `fontes: [{registro_id, trecho}]`, e cada `trecho` precisa passar em `prontuario.trecho_existe()`. Um achado sem nenhuma fonte válida é descartado antes de sair da API.
-- **A demo manda:** na dúvida, escolha o que garante o roteiro da demo (ver `README.md` e `docs/02 §6`).
-- **IA rascunha, médico assina:** registros gerados por IA entram com `status="rascunho"`.
-- **Mock até o real funcionar:** não quebre o mock de uma rota antes de a versão real estar pronta.
-
-### Atualização de documentação
-
-| Tipo de alteração | Atualizar |
+| Arquivo | Dono |
 |---|---|
-| Rota nova ou payload alterado | `README.md` (Endpoints), `docs/04`, `frontend/src/api.js` |
-| Campo novo ou alterado em `contrato.py` | `docs/03`, `CHANGELOG.md` |
-| Regra de alerta, gravidade, validação ou I-PASS | `docs/02` |
-| Módulo novo, troca de dono ou mudança de fluxo | `docs/01`, este arquivo, `README.md` (Estrutura) |
-| Troca de modelo ou provedor de LLM | `docs/04`, `.env.example`, `README.md` |
+| backend/main.py, contrato.py, prontuario.py, requirements.txt | A |
+| backend/llm.py, agentes.py, prompts/*.md | B |
+| backend/sintese.py, transcricao.py | C |
+| data/pacientes/*.json | A (texto revisado pela Gabi) |
+| data/mocks/*, data/cache/*_agente_*.json | B |
+| data/cache/*_sintese.json | C |
+| data/audio/* | Gabi |
+| frontend/src/api.js, App.jsx, texto.js, CabecalhoPaciente.jsx, Prontuario.jsx, Registro.jsx, FiltroTipos.jsx, estilos.css | A |
+| frontend/src/revisao.js, PainelEquipe.jsx, CardAgente.jsx, Alerta.jsx | B |
+| frontend/src/NotaPassagem.jsx, Ditar.jsx | C |
+| frontend/src/<Componente>.css | o dono do componente |
+| README.md, .env.example | A |
+| docs/* | Gabi |
 
----
+`estilos.css` guarda só os tokens (cores, tipografia, espaçamento) que vêm do protótipo da Gabi. O estilo de cada componente fica no `.css` do próprio componente.
 
-## 4. Estrutura de Pastas
-
-```
-hack-ia-brasil/
-├── backend/
-│   ├── main.py           A  app, CORS e routers
-│   ├── contrato.py       A  modelos Pydantic do contrato
-│   ├── prontuario.py     A  pacientes, registros e trecho_existe
-│   ├── llm.py            B  chamada ao Gemini
-│   ├── agentes.py        B  agentes por especialidade
-│   ├── prompts/          B  um .md por agente
-│   ├── sintese.py        C  alertas e nota I-PASS
-│   ├── transcricao.py    C  áudio para texto
-│   └── requirements.txt
-├── data/
-│   ├── pacientes/        A  prontuários sintéticos (leito3.json, leito5.json)
-│   ├── mocks/            B  achados de exemplo
-│   ├── cache/               respostas do LLM em cache (não versionar conteúdo sensível)
-│   └── audio/
-├── frontend/src/
-│   ├── api.js            A  uma função por endpoint
-│   ├── App.jsx           A  layout
-│   ├── Prontuario.jsx    A  registros por dia
-│   ├── estilos.css       A
-│   ├── PainelEquipe.jsx  B
-│   ├── Alerta.jsx        B
-│   ├── NotaPassagem.jsx  C
-│   └── Ditar.jsx         C
-├── docs/
-│   ├── 01-visao-geral-arquitetura.md
-│   ├── 02-regras-de-negocio.md
-│   ├── 03-modelos-de-dominio.md
-│   ├── 04-integracoes-externas.md
-│   ├── pitch.md          D
-│   └── submissao.md      D
-├── specs/
-│   ├── tasks.txt
-│   └── sdd-<NNN>-<slug>/{tasks.txt, tasks.md}
-└── .agents/skills/
-    ├── code-planner/SKILL.md
-    ├── code-implementer/SKILL.md
-    ├── code-reviewer/SKILL.md
-    ├── hackia-architecture/SKILL.md
-    └── open-pull-request/SKILL.md
-```
-
-A primeira linha de cada arquivo de código diz o dono (`# dono: A`, `// dono: B`). Ao mexer no arquivo de outra parte, avise o dono.
-
----
-
-## 5. Convenções de Código
-
-**Backend**
-- Python 3.11+, FastAPI, Pydantic v2, `google-genai`, `python-dotenv`.
-- Imports absolutos simples (`from contrato import ...`), porque o app roda de dentro de `backend/`.
-- Nomes de domínio em português, `snake_case` em funções e variáveis e `PascalCase` em modelos.
-- O Gemini é chamado **só** por `llm.gerar_json()`. Ninguém instancia `genai.Client` fora de `llm.py`.
-- A chave é lida do `.env` na raiz (`GEMINI_API_KEY`). **Nunca a logue nem a devolva em resposta.**
-- Caminhos de dados são relativos a `Path(__file__).parent.parent / "data"`.
-- Use `HTTPException(404, ...)` para paciente ou agente inexistente.
-- Se houver testes, eles não chamam o Gemini real: troque `llm.gerar_json` por um fake.
-
-**Frontend**
-- React 19 + Vite, componentes em `.jsx` com nomes em `PascalCase`, um componente por arquivo em `src/`.
-- Chamadas HTTP passam só por `api.js`, e a URL base vem de `VITE_API_URL`.
-- O frontend **nunca** tem chave de LLM.
-- Lint com oxlint (`.oxlintrc.json`).
-
----
-
-## 6. Fluxo Obrigatório para Mudar o Contrato
-
-Contrato público = **tudo em `backend/contrato.py`** + **as rotas** (tabela "Endpoints" do `README.md`) + **as funções de `frontend/src/api.js`**.
-
-1. Confirme a necessidade no código e em `docs/03` e `docs/04`.
-2. **Avise o time no grupo antes de mudar.** Quem consome o modelo precisa saber.
-3. Altere o `contrato.py` (a parte A é a dona e precisa revisar).
-4. Atualize no mesmo commit os mocks (`data/mocks/`, `sintese.RESPOSTA_FIXA`) e o `api.js`.
-5. Atualize `docs/03`, `docs/04` e a tabela de Endpoints do `README.md`.
-6. Registre a mudança no `CHANGELOG.md` (uma linha basta).
-7. Peça revisão de pelo menos uma pessoa da parte que consome o contrato.
-
-> Tornar `fontes` opcional ou remover esse campo de `Achado`/`Alerta` é **proibido** (ver §10).
-
----
-
-## 7. Instruções para Agentes de IA
-
-**Autoria de commits:** os commits saem em nome da pessoa do time que está usando o agente. **Não adicione `Co-Authored-By` nem nenhuma outra linha de atribuição a agentes de IA** nas mensagens de commit ou nos PRs.
-
-**Formato de commit:** Conventional Commits (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`), opcionalmente com o escopo do módulo: `feat(agentes): ...`, `fix(prontuario): ...`.
-
-**Comportamento geral**
-- Nunca exponha, imprima ou commite segredos.
-- Confirme regras no código antes de afirmar; cite arquivo e linha nas justificativas.
-- Não invente dados clínicos fora de `data/pacientes/`. Os dados são **sintéticos**.
-- Respeite o dono de cada arquivo (§4).
-
----
-
-## 8. Fluxo de Trabalho com SDD
+## Contrato v1 (congelado)
 
 ```
-1. Escreva a tarefa em specs/<feature-id>/tasks.txt   (ou specs/tasks.txt para uma tarefa avulsa)
-2. code-planner     → specs/<feature-id>/tasks.md  (10 seções)
-                      ambiguidade → status: blocked + "Perguntas em Aberto"
-3. Revise o plano com quem consome o seu contrato
-4. code-implementer → código (+ testes quando aplicável), roda as checagens, indica o code-reviewer
-5. code-reviewer    → git status/diff/log, lê arquivos, roda as checagens
-                      → APROVADO ou AJUSTES NECESSARIOS
-6. (Opcional) open-pull-request, só quando pedido
+Paciente:   {id, leito, nome, idade, motivo_internacao, dia_internacao}
+
+Registro:   {id, tipo, dia, hora, autor, texto,
+             status: null | "rascunho" | "assinado",
+             nota: NotaIPASS | null}          // nota só existe quando tipo == "passagem"
+  tipo:     "evolucao" | "enfermagem" | "prescricao" | "exame" | "nutricao" | "passagem"
+  id:       prefixo do tipo + número: EV, EN, PR, EX, NU, PA (ex.: PR-3)
+
+Fonte:      {registro_id, trecho}
+
+Achado:     {id, agente, titulo, gravidade, explicacao, acao_sugerida, fontes: [Fonte]}
+  agente:   "clinico" | "enfermagem" | "farmacia" | "nutricao"
+  gravidade:"alta" | "media" | "baixa"
+  id:       gerado pelo código, nunca pelo modelo: "farmacia-1", "farmacia-2"...
+
+Alerta:     {id, titulo, gravidade, agentes: [agente], achado_ids: [str], fontes: [Fonte],
+             status: "ativo" | "resolvido", resolvido_em: registro_id | null}
+  id:       gerado pelo código: "AL-1", "AL-2"...
+  fontes:   união das fontes dos achados, feita em código (o modelo não escreve fontes aqui)
+
+NotaIPASS:  {gravidade_geral: "estavel" | "atencao" | "instavel",
+             resumo, acoes: [{texto, alerta_id}], contingencias, sintese_receptor}
+  sintese_receptor: sempre "" (quem recebe o plantão preenche)
 ```
 
-> Como várias pessoas trabalham em paralelo, **cada parte tem a sua pasta de spec**, com o seu `tasks.txt`, para evitar conflito num arquivo único: `sdd-001` A · `sdd-002` B · `sdd-003` C · `sdd-004` D · `sdd-005` E. Tarefas extras começam em `sdd-006`.
->
-> `specs/` é versionado. Não use `docs/specs/` nem outro caminho.
+Ajustes em relação ao esqueleto inicial: `Paciente.dia_internacao`, `Registro.nota`, `Achado.id`, `Alerta.status` e `Alerta.resolvido_em`. O A aplica esses ajustes no `contrato.py` logo no início.
 
----
+## Endpoints
 
-## 9. Skills de Automação
+```
+GET  /pacientes                                   -> [Paciente]
+GET  /pacientes/{id}/prontuario                   -> {paciente, registros: [Registro]}
+POST /pacientes/{id}/registros                    body: Registro sem id -> Registro (id gerado)
+POST /pacientes/{id}/agentes/{agente}             -> {agente, achados: [Achado], descartados: int}
+POST /pacientes/{id}/sintese                      body: {achados: [Achado], alertas_anteriores?: [Alerta]}
+                                                  -> {alertas: [Alerta], nota: NotaIPASS, registro_nota: Registro}
+POST /pacientes/{id}/registros/{registro_id}/assinar  -> Registro
+POST /transcricao                                 multipart "arquivo" -> {texto}
+POST /transcricao/exemplo                         -> {texto}   (usa o áudio de data/audio/)
+```
 
-| Skill | Quando usar |
-|---|---|
-| `code-planner` | Planejar qualquer tarefa não trivial, antes de codar. |
-| `code-implementer` | Implementar a partir de `specs/<feature-id>/tasks.md` com `status: ready`. |
-| `code-reviewer` | Fazer a revisão técnica antes de commit/PR. |
-| `hackia-architecture` | Tirar dúvidas sobre onde criar arquivos, quem é o dono, fluxo agentes → síntese, contrato. |
-| `open-pull-request` | **Só quando explicitamente invocada.** Cria o PR com `gh`. |
+A síntese grava a nota no prontuário como registro `passagem` com `status: "rascunho"`. Se já existir um rascunho, ele é substituído. Notas assinadas nunca são apagadas.
 
----
+## Funções compartilhadas do backend (A expõe em prontuario.py)
 
-## 10. Proibições Globais
+```
+paciente(paciente_id) -> Paciente
+registros(paciente_id) -> [Registro]
+adicionar_registro(paciente_id, dados) -> Registro
+buscar_registro(paciente_id, registro_id) -> Registro | None
+remover_registro(paciente_id, registro_id) -> None
+trecho_existe(paciente_id, registro_id, trecho) -> bool   // ignora maiúsculas e espaços repetidos
+```
 
-- Não versionar segredos (`GEMINI_API_KEY`, tokens, `.env`, certificados).
-- Não chamar o LLM pelo frontend nem fora de `backend/llm.py`.
-- Não usar dados reais de pacientes.
-- Não devolver ao frontend achado ou alerta sem fonte que passe em `trecho_existe()`.
-- Não gravar nota ou registro gerado por IA como `assinado`.
-- Não usar o `README.md` como fonte de verdade de regras; confirme no código e em `docs/`.
-- Não ignorar lint sem justificar.
-- Não alterar o contrato sem seguir o §6.
-- Não fazer `rm -rf`, `git reset --hard`, `git push -f` ou reescrita de histórico sem confirmação explícita.
-- Não fazer push direto na `main`: use branch + PR.
-- Não carregar `open-pull-request` automaticamente.
+B e C importam essas funções e não acessam os JSONs direto. `llm.py` (B) expõe `gerar_json(prompt, schema)` e `gerar_json_async(prompt, schema)`, que C também usa.
 
----
+## Componentes do frontend (props fixas)
 
-## 11. Dependências Externas
+```
+App (A)                  guarda: pacientes, pacienteId, prontuario, alertaAtivo, filtros
+CabecalhoPaciente (A)    {pacientes, paciente, onTrocar, onRevisar, revisando, onDitar}
+Prontuario (A)           {registros, fontesAtivas, filtros, onFiltrar, onAssinar, onSelecionarAlerta}
+Registro (A)             {registro, trechos}          // trechos = lista de strings para marcar
+FiltroTipos (A)          {filtros, onFiltrar}
+NotaPassagem (C)         {registro, onAssinar, onSelecionarAlerta}   // Prontuario usa quando tipo == "passagem"
+PainelEquipe (B)         {estados, alertas, alertaAtivoId, onSelecionarAlerta, onTentarDeNovo}
+CardAgente (B)           {agente, estado}             // estado: {status: "nao_revisado"|"lendo"|"concluido"|"erro", total}
+Alerta (B)               {alerta, ativo, onClick}
+Ditar (C)                {pacienteId, onNovoRegistro}
 
-| Biblioteca/serviço | Versão | Uso | Onde |
+revisao.js (B)           useRevisao(pacienteId) -> {estados, alertas, nota, revisando, rodar, tentarDeNovo}
+                         rodar(): 4 chamadas de agente em paralelo, depois a síntese
+texto.js (A)             normalizar(texto) — a mesma regra do trecho_existe do backend
+```
+
+Depois de uma revisão ou de uma nova evolução, o App busca o prontuário de novo.
+
+## Gabarito do leito 3 (só para testar; hipótese clínica, a Gabi valida com o mentor)
+
+| Alerta esperado | Gravidade | Quem deve achar | Registros de origem |
 |---|---|---|---|
-| Python | 3.11+ | Backend | `backend/` |
-| fastapi, uvicorn | sem pin | API HTTP | `backend/main.py` e routers |
-| pydantic | v2 (via fastapi) | Contrato | `backend/contrato.py` |
-| google-genai | sem pin | Chamada ao Gemini | `backend/llm.py` |
-| python-dotenv | sem pin | Ler o `.env` da raiz | `backend/llm.py` |
-| python-multipart | sem pin | Upload de áudio | `backend/transcricao.py` |
-| Node.js | 20+ | Frontend | `frontend/` |
-| react, react-dom | ^19.3 | Interface | `frontend/src/` |
-| vite, @vitejs/plugin-react | ^8.4 / ^6.3 | Dev server e build | `frontend/vite.config.js` |
-| oxlint | ^1.94 | Lint | `frontend/.oxlintrc.json` |
+| Insulina NPH mantida com o paciente em jejum para endoscopia | alta | farmácia + nutrição | PR-3, NU-2, EV-3 |
+| Creatinina 1,0 → 1,9 em 48h com metformina e cetoprofeno mantidos | alta | clínico + farmácia (+ enfermagem) | EX-1, EX-2, EN-2, PR-3 |
+| Desorientação noturna com clonazepam: risco de queda | média | enfermagem + farmácia | EN-1, PR-2 |
 
----
+Leito 5 é o controle: o esperado é nenhum alerta, ou no máximo um de gravidade baixa.
 
-## 12. Contexto do Projeto
+## Demo (o que precisa funcionar no palco)
 
-| Item | Valor |
+1. Abre o leito 3 e clica em "Revisão da equipe".
+2. Os 4 cards terminam, cada um no seu tempo. Aparecem os alertas, e a nota em rascunho entra no topo do prontuário.
+3. Clica no alerta da insulina: PR-3, NU-2 e EV-3 acendem, e a linha do tempo rola até eles.
+4. Assina a nota.
+5. Opcional (task E): dita a evolução, ela entra como EV-4, a revisão roda de novo e o alerta da insulina aparece como "Resolvido em EV-4".
+
+## Cronograma (horário do relógio)
+
+| Hora | O quê |
 |---|---|
-| Repositório | `VitorMendonca62/hack-ia-brasil` |
-| Parte A | `main.py`, `contrato.py`, `prontuario.py`, dados de pacientes, `api.js`, `App.jsx`, `Prontuario.jsx`, `estilos.css` |
-| Parte B | `llm.py`, `agentes.py`, `prompts/`, mocks, `PainelEquipe.jsx`, `Alerta.jsx` |
-| Parte C | `sintese.py`, `transcricao.py`, `NotaPassagem.jsx`, `Ditar.jsx` |
-| Parte D (Gabi) | Design (Claude Design), negócio, validação, `docs/pitch.md`, `docs/submissao.md` |
-| Parte E | Transcrição, depois do checkpoint (hoje `transcricao.py` e `Ditar.jsx` estão marcados como C; ver `specs/sdd-000-setup-sdd/tasks.md §8`) |
-| LLM | Google Gemini (`GEMINI_MODEL` no `.env`), decidido em 2026-11-28 |
-| Caso da demo | Leito 3: "Insulina mantida com o paciente em jejum para endoscopia" (Farmácia + Nutrição), ver `docs/02 §6` |
-| Diferencial | Revisores de nota única (ex.: IA Auditora da Telepatía) olham uma nota por vez; aqui se cruzam disciplinas e dias do mesmo prontuário, sempre com prova. |
-| Regra do contrato | Todo achado traz `{registro_id, trecho}`. Sem fonte, o achado não aparece. |
+| 9:20–9:40 | Esqueleto no repo + contrato v1 congelado. Merge 1 |
+| 9:40–12:00 | Bloco 1, em paralelo |
+| 10:30 | Mentoria (Gabi valida os casos clínicos) |
+| 10:45 | Merge 2: `llm.py` real, dados reais, endpoints reais |
+| **12:00** | **Checkpoint: demo de ponta a ponta sem transcrição. Merge 3** |
+| 12:00–14:30 | Bloco 2: transcrição (E), cache, fidelidade ao protótipo, robustez |
+| 14:30 | Merge 4 |
+| 14:50 | **Feature freeze.** A partir daqui, só correções |
+| 14:50–15:40 | README final, teste em máquina limpa, ensaio, vídeo de backup |
+| 15:40–16:00 | Submissão |
+
+O almoço não está no cronograma. Quando souberem o horário, encaixem e puxem os blocos.
+
+**Se o checkpoint das 12:00 falhar, cortes nesta ordem:** (1) a transcrição sai; (2) os alertas passam a mostrar os achados brutos de cada agente, sem juntar; (3) o filtro por tipo sai. A nota I-PASS fica sempre.
+
+## Git
+
+- Uma branch por pessoa: `a-prontuario`, `b-agentes`, `c-sintese`, `d-docs`.
+- `git pull origin main` na sua branch antes de cada merge.
+- Merge na `main` só nos horários combinados. Depois das 14:50, só o A faz merge.
+- Commits pequenos e frequentes, com mensagem curta em português.
