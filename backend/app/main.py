@@ -1,10 +1,11 @@
+from importlib import import_module
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import prontuario
+from app import enfermeiros, prontuario
 from app.config import settings
 from app.graph import get_graph
 from app.llm import LLMIndisponivel
@@ -20,6 +21,14 @@ app.add_middleware(
 )
 
 app.include_router(prontuario.router)
+app.include_router(enfermeiros.router)
+
+for modulo in ("voz", "passagem"):
+    try:
+        app.include_router(import_module(f"app.{modulo}").router)
+    except ModuleNotFoundError as exc:
+        if exc.name != f"app.{modulo}":
+            raise
 
 
 @app.exception_handler(LLMIndisponivel)
