@@ -1,6 +1,6 @@
 # 05 — Relatório técnico: assistente de voz para a enfermagem
 
-> Proposta de mudança de rumo. Enquanto o time não aprovar, o `AGENTS.md` continua valendo. Tudo que muda o contrato v1 precisa do OK da Gabi e do A (seção 8).
+> Mudança de rumo aprovada: foco na enfermagem, contrato v2 aceito (seção 8) e só o agente de enfermagem (os outros 3 saem). O `AGENTS.md` ainda descreve o produto antigo e precisa ser atualizado pelo A.
 > Onde está escrito **hipótese**, falta validar com o mentor.
 
 ## 1. Resumo
@@ -114,7 +114,7 @@ Do histórico de mensagens o backend tira a resposta final e as chamadas de tool
 | `entregar_passagem` | `passagem_id` | Coloca a passagem na caixa de quem assume | sim (só a entrega) |
 | `listar_enfermeiros` | — | Para resolver "pro Marcos" em um id | não |
 
-Opcional, se sobrar tempo: `revisar_riscos(paciente_id)`, que chama os 4 agentes especialistas que já existem (prompts em `backend/prompts/`) e devolve os achados para a passagem. É o que mantém o valor de cruzar prescrição, enfermagem, nutrição e exames.
+Não há mais os 4 agentes especialistas. Fica só o olhar de enfermagem: os critérios do `prompts/enfermagem.md` (observação sem resposta, prescrição que pode piorar o que a enfermagem viu, riscos somados, cuidado que o plano exige e não está registrado) entram no prompt do `resumir_paciente` e do `preparar_passagem`. É isso que faz o resumo cruzar a enfermagem com a prescrição, a nutrição e os exames, sem precisar de outro agente.
 
 Cada tool é uma função pequena com `@tool` do `langchain_core.tools`, docstring de uma linha (o modelo lê a docstring para decidir quando chamar) e tipos simples. Exemplo:
 
@@ -167,7 +167,7 @@ Para cada paciente citado:
 4. Grava a nota como registro `passagem` em rascunho no prontuário daquele paciente (substitui o rascunho anterior, igual à regra 3.4 de hoje).
 5. Os pacientes da escala de quem sai que **não** foram citados no áudio entram na passagem com o aviso "não mencionado no áudio", só com o resumo do prontuário. Isso é o que mais se perde hoje (**hipótese**).
 
-Gerar as notas dos pacientes em paralelo (`asyncio.gather`), como já era com os 4 agentes.
+Gerar as notas dos pacientes em paralelo (`asyncio.gather`).
 
 ### 7.2. Entrega
 
@@ -179,7 +179,7 @@ Sem banco e sem login, a "entrega" é uma caixa de entrada em memória por enfer
 
 Fora do escopo, só no pitch: notificação push, WhatsApp ou e-mail, login, e integração com o prontuário do hospital por HL7 FHIR.
 
-## 8. Contrato v2 (proposta, precisa do OK da Gabi e do A)
+## 8. Contrato v2 (aprovado)
 
 O que é **novo** (não quebra nada do v1):
 
@@ -223,7 +223,7 @@ POST /passagens/{id}/ciente         body: {sintese_receptor} -> Passagem
 POST /pacientes/{id}/registros/{registro_id}/assinar  -> Registro   (já previsto; vale também para "enfermagem" em rascunho)
 ```
 
-Continuam: `/health`, `/pacientes`, `/pacientes/{id}/prontuario`, `/pacientes/{id}/registros`. Os endpoints `/agentes/{agente}` e `/sintese` viram opcionais (só se entrar o `revisar_riscos`).
+Continuam: `/health`, `/pacientes`, `/pacientes/{id}/prontuario`, `/pacientes/{id}/registros`. Saem os endpoints `/agentes/{agente}` e `/sintese`. Com eles saem `Achado`, `Alerta`, `RespostaAgente`, `PedidoSintese` e `RespostaSintese` do contrato, e `NotaIPASS.acoes[].alerta_id` fica sempre `null` (pode ser removido de vez na v2).
 
 ## 10. Frontend
 
@@ -265,14 +265,15 @@ Clicar numa fonte reaproveita o que o A já ia fazer: `fontesAtivas` acende o re
 |---|---|
 | `app/prontuario.py` | As tools usam `registros`, `adicionar_registro`, `buscar_registro`, `trecho_existe` sem mudar nada |
 | `app/llm.py`, `app/graph/` | `get_llm()` alimenta o `create_react_agent`; o grafo do `/chat` vira o do assistente |
-| `prompts/enfermagem.md` | Os critérios de enfermagem entram no prompt da passagem (o que não pode faltar ao passar um paciente) |
+| `prompts/enfermagem.md` | Os critérios de enfermagem viram a base do prompt do resumo e da passagem |
 | Síntese antiga (`git show 22fc461:backend/sintese.py`) | A montagem da nota I-PASS e o "substitui o rascunho" viram a base do `passagem.py` |
-| Agentes antigos (`git show 312191e:backend/agentes.py`) | Só se entrar o `revisar_riscos` |
 | Frontend do prontuário (A) | Igual: linha do tempo, filtros, registros acesos pelas fontes |
 
 | Sai ou fica opcional | Motivo |
 |---|---|
-| Painel dos 4 agentes e `useRevisao` | O centro agora é o assistente de voz |
+| Agentes clínico, farmácia e nutrição (`prompts/clinico.md`, `farmacia.md`, `nutricao.md`) | Decisão do time: só a enfermagem fica |
+| Agentes antigos (`312191e`), `/agentes`, `/sintese`, alertas | Não serão portados |
+| Painel dos 4 agentes, `CardAgente`, `Alerta` e `useRevisao` | O centro agora é o assistente de voz |
 | Fluxo "alerta resolvido em EV-4" | Substituído pelo fluxo da passagem |
 
 ## 14. Quem faz o quê
@@ -280,7 +281,7 @@ Clicar numa fonte reaproveita o que o A já ia fazer: `fontesAtivas` acende o re
 | Pessoa | Arquivos | Tarefas |
 |---|---|---|
 | **A** | `contrato.py`, `main.py`, `config.py`, `enfermeiros.py`, `data/enfermeiros.json`, `api.ts`, `tipos.ts`, `App.tsx`, `SeletorEnfermeiro.tsx`, README | Contrato v2, escala e enfermeiros, registrar os routers, seletor de enfermeiro, assinar evolução |
-| **B** | `llm.py`, `assistente.py`, `ferramentas.py`, `prompts/assistente.md`, `graph/*`, `BotaoFalar.tsx`, `RespostaVoz.tsx` | `gerar_json_async`, `transcrever`, agente com tools, `POST /voz` e `/voz/texto`, gravação no navegador |
+| **B** | `llm.py`, `assistente.py`, `ferramentas.py`, `prompts/assistente.md`, `graph/*`, `BotaoFalar.tsx`, `RespostaVoz.tsx` | `gerar_json_async`, `transcrever`, agente com tools, `POST /voz` e `/voz/texto`, gravação no navegador, apagar os prompts clinico, farmacia e nutricao |
 | **C** | `passagem.py`, `transcricao.py`, `prompts/passagem.md`, `NotaPassagem.tsx`, `MeuPlantao.tsx` | Nota I-PASS por paciente com fontes, caixa de entrada, ciente |
 | **Gabi** | `docs/*`, `data/audio/*` | Aprovar o contrato v2, validar com o mentor (seção 17), gravar os áudios, pitch novo |
 
@@ -293,9 +294,8 @@ Os testes ficam com o dono do módulo, como hoje. Prioridade dos testes: `trecho
 3. **Passagem**: `preparar_passagem`, `entregar_passagem`, caixa de entrada e ciente. Primeiro pelo botão "Passar plantão", depois a detecção automática.
 4. **Áudio**: `transcrever`, `POST /voz` e o `BotaoFalar`.
 5. **Cache de demo** com os três áudios reais.
-6. Se sobrar tempo: `revisar_riscos` com os 4 agentes.
 
-**Cortes, nesta ordem, se o checkpoint falhar:** (1) `revisar_riscos` sai; (2) a detecção automática sai e fica só o botão "Passar plantão"; (3) o áudio sai e a demo roda com texto digitado no `/voz/texto`. A passagem com fontes fica sempre.
+**Cortes, nesta ordem, se o checkpoint falhar:** (1) a detecção automática sai e fica só o botão "Passar plantão"; (2) o áudio sai e a demo roda com texto digitado no `/voz/texto`. A passagem com fontes fica sempre.
 
 ## 16. Riscos
 
@@ -315,12 +315,12 @@ Os testes ficam com o dono do módulo, como hoje. Prioridade dos testes: `trecho
 3. Paula grava a passagem para o Marcos falando só do leito 3. O sistema mostra "Passagem de plantão detectada: Paula → Marcos", gera as notas e entrega. O leito 5 aparece como "não mencionado no áudio".
 4. Seletor em **Enf. Marcos (dia)**. Em "Meu plantão" está a passagem. Ele clica numa fonte do leito 3, escreve a síntese dele e dá ciente.
 
-**O que o leito 3 deve mostrar na passagem** (só para testar; mesmo gabarito do `AGENTS.md`): jejum para endoscopia com insulina NPH mantida, creatinina subindo com diurese reduzida, desorientação noturna com clonazepam. Se o resumo do prontuário não trouxer esses pontos, ajusta-se o critério do prompt, nunca o gabarito. O leito 5 continua como controle: passagem estável, sem pendência grave.
+**O que o leito 3 deve mostrar na passagem** (só para testar; mesmo gabarito do `AGENTS.md`): jejum para endoscopia com insulina NPH mantida, creatinina subindo com diurese reduzida, desorientação noturna com clonazepam. Sem os agentes de farmácia e clínico, quem precisa achar os três é o prompt de enfermagem. Se o resumo não trouxer esses pontos, ajusta-se o critério do prompt, nunca o gabarito. O leito 5 continua como controle: passagem estável, sem pendência grave.
 
 ## 18. Perguntas para o mentor e para o time
 
 1. (Mentor) A passagem de plantão da enfermagem é feita enfermeiro para enfermeiro, leito a leito? Quanto tempo leva? O I-PASS é usado na enfermagem ou o hospital usa SBAR?
 2. (Mentor) Um enfermeiro registraria a evolução falando, em voz alta, perto do paciente? Ou faria isso no posto de enfermagem?
 3. (Mentor) Quem assume confiaria numa passagem em que cada ponto cita o registro? O "não mencionado no áudio" ajuda ou atrapalha?
-4. (Time) A palavra "portfolio" no pedido original foi lida como **prontuário** (as tools leem e escrevem no prontuário). Se era outra coisa, a seção 5.2 muda.
-5. (Time) Mantemos os 4 agentes como `revisar_riscos` ou cortamos de vez para ganhar tempo?
+
+Já decidido pelo time: as tools são do **prontuário**; o contrato v2 está aprovado; fica só o agente de enfermagem.
