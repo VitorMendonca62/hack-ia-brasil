@@ -1,0 +1,9 @@
+sdd-001 (parte A) — dados sintéticos do caso da demo, linha do tempo e destaque de trecho.
+
+1. Reescrever data/pacientes/leito3.json com o caso decidido em docs/02 §6.3:
+   "insulina mantida com o paciente em jejum para endoscopia" (Farmácia + Nutrição),
+   com fontes em dias e disciplinas diferentes.
+2. Prontuario.jsx como linha do tempo por dia (ordenada por dia e hora, tipo e status visíveis).
+3. Destaque de trecho: clicar num alerta acende os registros citados em `fontes` e marca o trecho literal.
+
+Origem: specs/tasks.txt ("Próximas tarefas", sdd-001 A).
