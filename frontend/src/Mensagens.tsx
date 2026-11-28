@@ -27,13 +27,13 @@ export default function Mensagens() {
     setFontes(lista)
   }
 
-  if (erro) return <p className="aviso">{erro}</p>
-  if (enfermeiros.length === 0) return <p className="aviso">Carregando…</p>
+  if (erro) return <p className="m-aviso">{erro}</p>
+  if (enfermeiros.length === 0) return <p className="m-aviso">Carregando…</p>
 
   return (
-    <main className="mesa">
+    <div className="m-mesa">
       {enfermeiros.map((e, i) => (
-        <div key={e.id} className="coluna" style={{ order: i === 0 ? 0 : 2 }}>
+        <div key={e.id} className="m-coluna" style={{ order: i === 0 ? 0 : 2 }}>
           <Celular
             enfermeiro={e}
             enfermeiros={enfermeiros}
@@ -43,7 +43,7 @@ export default function Mensagens() {
           />
         </div>
       ))}
-      <div className="coluna meio">
+      <div className="m-coluna m-meio">
         <Central
           pacientes={pacientes}
           pacienteId={pacienteId}
@@ -55,6 +55,6 @@ export default function Mensagens() {
           versao={versao}
         />
       </div>
-    </main>
+    </div>
   )
 }

@@ -61,15 +61,17 @@ export default function Central({ pacientes, pacienteId, onTrocar, fontes, versa
 
   useEffect(() => {
     if (citados.size === 0) return
-    lista.current?.querySelector('.registro.aceso')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const caixa = lista.current
+    const alvo = caixa?.querySelector<HTMLElement>('.m-registro.m-aceso')
+    if (caixa && alvo) caixa.scrollTo({ top: alvo.offsetTop - 60, behavior: 'smooth' })
   })
 
   const paciente = pacientes.find((p) => p.id === pacienteId)
   const ordenados = [...registros].sort((a, b) => b.dia - a.dia || b.hora.localeCompare(a.hora))
 
   return (
-    <section className="central">
-      <header className="central-topo">
+    <section className="m-central">
+      <header className="m-central-topo">
         <div>
           <strong>Central · Prontuário</strong>
           {paciente && (
@@ -78,32 +80,32 @@ export default function Central({ pacientes, pacienteId, onTrocar, fontes, versa
             </span>
           )}
         </div>
-        <div className="abas">
+        <div className="m-abas">
           {pacientes.map((p) => (
-            <button key={p.id} className={p.id === pacienteId ? 'aba ativa' : 'aba'} onClick={() => onTrocar(p.id)}>
+            <button key={p.id} className={p.id === pacienteId ? 'm-aba m-ativa' : 'm-aba'} onClick={() => onTrocar(p.id)}>
               Leito {p.leito}
             </button>
           ))}
         </div>
       </header>
-      {erro && <p className="balao erro">{erro}</p>}
-      <div className="linha-do-tempo" ref={lista}>
+      {erro && <p className="m-balao m-erro">{erro}</p>}
+      <div className="m-linha-do-tempo" ref={lista}>
         {ordenados.map((r) => {
           const trechos = fontes.filter((f) => f.registro_id === r.id).map((f) => f.trecho)
           return (
-            <article key={r.id} className={`registro ${r.tipo} ${citados.has(r.id) ? 'aceso' : ''} ${r.status ?? ''}`}>
-              <div className="registro-topo">
-                <span className="tag">{r.id}</span>
+            <article key={r.id} className={`m-registro m-${r.tipo} ${citados.has(r.id) ? 'm-aceso' : ''} ${r.status ? `m-${r.status}` : ''}`}>
+              <div className="m-registro-topo">
+                <span className="m-tag">{r.id}</span>
                 <span>{ROTULOS[r.tipo]}</span>
-                <span className="quando">
+                <span className="m-quando">
                   Dia {r.dia} · {r.hora}
                 </span>
-                {r.status === 'rascunho' && <span className="selo">rascunho</span>}
-                {r.status === 'assinado' && <span className="selo ok">assinado</span>}
+                {r.status === 'rascunho' && <span className="m-selo">rascunho</span>}
+                {r.status === 'assinado' && <span className="m-selo m-ok">assinado</span>}
               </div>
-              <div className="registro-texto">{marcar(r.texto, trechos)}</div>
+              <div className="m-registro-texto">{marcar(r.texto, trechos)}</div>
               {r.nota && (
-                <div className="registro-nota">
+                <div className="m-registro-nota">
                   <strong>I-PASS · {GRAVIDADE[r.nota.gravidade_geral]}</strong>
                   <ul>
                     {[...r.nota.pontos, ...r.nota.acoes].map((p) => (
@@ -115,7 +117,7 @@ export default function Central({ pacientes, pacienteId, onTrocar, fontes, versa
                   {r.nota.sintese_receptor && <p>Síntese de quem recebeu: {r.nota.sintese_receptor}</p>}
                 </div>
               )}
-              <div className="autor">{r.autor}</div>
+              <div className="m-autor">{r.autor}</div>
             </article>
           )
         })}

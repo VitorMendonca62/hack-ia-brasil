@@ -1,4 +1,4 @@
-.mesa {
+.m-mesa {
   --verde: #0f7a6c;
   --verde-escuro: #0b5d52;
   --fundo-chat: #ece5dd;
@@ -8,31 +8,31 @@
   display: flex;
   gap: 1rem;
   padding: 1rem;
-  min-height: 100vh;
   box-sizing: border-box;
+  border-radius: 16px;
   background: #dfe6e3;
   color: var(--texto);
   font-family: system-ui, sans-serif;
   color-scheme: light;
 }
 
-.coluna {
+.m-mesa .m-coluna {
   flex: 0 0 360px;
   display: flex;
 }
 
-.coluna.meio {
+.m-mesa .m-coluna.m-meio {
   flex: 1;
   order: 1;
   min-width: 0;
 }
 
-.aviso {
+.m-mesa .m-aviso {
   padding: 2rem;
   font-family: system-ui, sans-serif;
 }
 
-.celular {
+.m-mesa .m-celular {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -44,7 +44,7 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
 }
 
-.celular-topo {
+.m-mesa .m-celular-topo {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -53,7 +53,7 @@
   color: white;
 }
 
-.celular-topo select {
+.m-mesa .m-celular-topo select {
   margin-left: auto;
   border: 0;
   border-radius: 6px;
@@ -61,7 +61,7 @@
   font-size: 0.75rem;
 }
 
-.avatar {
+.m-mesa .m-avatar {
   display: grid;
   place-items: center;
   width: 36px;
@@ -72,18 +72,18 @@
   font-weight: 700;
 }
 
-.celular-titulo {
+.m-mesa .m-celular-titulo {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
 }
 
-.celular-titulo span {
+.m-mesa .m-celular-titulo span {
   font-size: 0.75rem;
   opacity: 0.85;
 }
 
-.conversa {
+.m-mesa .m-conversa {
   flex: 1;
   overflow-y: auto;
   padding: 0.8rem;
@@ -92,7 +92,7 @@
   gap: 0.5rem;
 }
 
-.balao {
+.m-mesa .m-balao {
   max-width: 88%;
   padding: 0.5rem 0.65rem 0.3rem;
   border-radius: 10px;
@@ -103,44 +103,44 @@
   overflow-wrap: anywhere;
 }
 
-.balao p {
+.m-mesa .m-balao p {
   margin: 0 0 0.35rem;
 }
 
-.balao small {
+.m-mesa .m-balao small {
   display: block;
   text-align: right;
   font-size: 0.65rem;
   color: var(--sutil);
 }
 
-.balao.eu {
+.m-mesa .m-balao.m-eu {
   align-self: flex-end;
   background: var(--balao-eu);
 }
 
-.balao.bot {
+.m-mesa .m-balao.m-bot {
   align-self: flex-start;
 }
 
-.balao.erro {
+.m-mesa .m-balao.m-erro {
   align-self: center;
   background: #fde2e1;
   color: #8a1c17;
 }
 
-.digitando {
+.m-mesa .m-digitando {
   font-style: italic;
   color: var(--sutil);
 }
 
-.transcricao {
+.m-mesa .m-transcricao {
   font-style: italic;
   color: var(--sutil);
   margin-bottom: 0.35rem;
 }
 
-.cartao {
+.m-mesa .m-cartao {
   margin: 0.35rem 0;
   padding: 0.45rem 0.55rem;
   border-left: 3px solid var(--verde);
@@ -148,30 +148,30 @@
   background: #f4f8f7;
 }
 
-.cartao pre {
+.m-mesa .m-cartao pre {
   margin: 0.3rem 0;
   white-space: pre-wrap;
   font: inherit;
   font-size: 0.8rem;
 }
 
-.acao {
+.m-mesa .m-acao {
   display: block;
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--verde-escuro);
 }
 
-.pontos {
+.m-mesa .m-pontos {
   margin: 0.3rem 0;
   padding-left: 1.1rem;
 }
 
-.pontos li {
+.m-mesa .m-pontos li {
   margin-bottom: 0.2rem;
 }
 
-.fonte {
+.m-mesa .m-fonte {
   margin-left: 0.2rem;
   padding: 0 0.35rem;
   border: 1px solid var(--verde);
@@ -182,7 +182,7 @@
   cursor: pointer;
 }
 
-.selo {
+.m-mesa .m-selo {
   margin-left: 0.4rem;
   padding: 0 0.4rem;
   border-radius: 999px;
@@ -192,17 +192,17 @@
   font-weight: 600;
 }
 
-.selo.ok {
+.m-mesa .m-selo.m-ok {
   background: #d6f5c9;
   color: #1f6b22;
 }
 
-.contingencia {
+.m-mesa .m-contingencia {
   font-size: 0.78rem;
   color: var(--sutil);
 }
 
-.botao {
+.m-mesa .m-botao {
   margin-top: 0.3rem;
   padding: 0.35rem 0.7rem;
   border: 0;
@@ -213,13 +213,13 @@
   cursor: pointer;
 }
 
-.ciente {
+.m-mesa .m-ciente {
   display: flex;
   gap: 0.4rem;
   margin-top: 0.4rem;
 }
 
-.ciente input {
+.m-mesa .m-ciente input {
   flex: 1;
   min-width: 0;
   padding: 0.35rem 0.5rem;
@@ -227,7 +227,7 @@
   border-radius: 999px;
 }
 
-.entrada {
+.m-mesa .m-entrada {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -235,7 +235,7 @@
   background: #f0f0f0;
 }
 
-.entrada input {
+.m-mesa .m-entrada input {
   flex: 1;
   min-width: 0;
   padding: 0.55rem 0.8rem;
@@ -243,7 +243,7 @@
   border-radius: 999px;
 }
 
-.chip {
+.m-mesa .m-chip {
   padding: 0.35rem 0.55rem;
   border: 1px solid var(--verde);
   border-radius: 999px;
@@ -254,12 +254,12 @@
   white-space: nowrap;
 }
 
-.chip.ativo {
+.m-mesa .m-chip.m-ativo {
   background: var(--verde);
   color: white;
 }
 
-.redondo {
+.m-mesa .m-redondo {
   display: grid;
   place-items: center;
   width: 40px;
@@ -272,18 +272,18 @@
   cursor: pointer;
 }
 
-.redondo.gravando {
+.m-mesa .m-redondo.m-gravando {
   background: #c62828;
-  animation: pulsar 1s infinite;
+  animation: m-pulsar 1s infinite;
 }
 
-@keyframes pulsar {
+@keyframes m-pulsar {
   50% {
     opacity: 0.6;
   }
 }
 
-.central {
+.m-mesa .m-central {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -294,7 +294,7 @@
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
 }
 
-.central-topo {
+.m-mesa .m-central-topo {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -303,22 +303,23 @@
   border-bottom: 1px solid #e3e9e7;
 }
 
-.central-topo > div:first-child {
+.m-mesa .m-central-topo > div:first-child {
   display: flex;
   flex-direction: column;
 }
 
-.central-topo span {
+.m-mesa .m-central-topo span {
   font-size: 0.8rem;
   color: var(--sutil);
 }
 
-.abas {
+.m-mesa .m-abas {
   display: flex;
   gap: 0.3rem;
 }
 
-.aba {
+.m-mesa .m-aba {
+  white-space: nowrap;
   padding: 0.35rem 0.8rem;
   border: 1px solid #c9d3d0;
   border-radius: 999px;
@@ -326,13 +327,14 @@
   cursor: pointer;
 }
 
-.aba.ativa {
+.m-mesa .m-aba.m-ativa {
   border-color: var(--verde);
   background: var(--verde);
   color: white;
 }
 
-.linha-do-tempo {
+.m-mesa .m-linha-do-tempo {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   padding: 0.8rem 1rem;
@@ -341,7 +343,7 @@
   gap: 0.6rem;
 }
 
-.registro {
+.m-mesa .m-registro {
   padding: 0.6rem 0.8rem;
   border: 1px solid #e3e9e7;
   border-left: 4px solid #9fb3ad;
@@ -350,36 +352,36 @@
   transition: background 0.3s;
 }
 
-.registro.enfermagem {
+.m-mesa .m-registro.m-enfermagem {
   border-left-color: #0f7a6c;
 }
 
-.registro.prescricao {
+.m-mesa .m-registro.m-prescricao {
   border-left-color: #6a4bc4;
 }
 
-.registro.exame {
+.m-mesa .m-registro.m-exame {
   border-left-color: #c27a00;
 }
 
-.registro.nutricao {
+.m-mesa .m-registro.m-nutricao {
   border-left-color: #2a7fc4;
 }
 
-.registro.passagem {
+.m-mesa .m-registro.m-passagem {
   border-left-color: #c62828;
 }
 
-.registro.rascunho {
+.m-mesa .m-registro.m-rascunho {
   border-style: dashed;
 }
 
-.registro.aceso {
+.m-mesa .m-registro.m-aceso {
   background: #fff8d6;
   box-shadow: 0 0 0 2px #f2c94c;
 }
 
-.registro-topo {
+.m-mesa .m-registro-topo {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -388,7 +390,7 @@
   color: var(--sutil);
 }
 
-.tag {
+.m-mesa .m-tag {
   padding: 0 0.4rem;
   border-radius: 4px;
   background: #eef2f1;
@@ -396,41 +398,47 @@
   font-weight: 700;
 }
 
-.quando {
+.m-mesa .m-quando {
   margin-left: auto;
 }
 
-.registro-texto {
+.m-mesa .m-registro-texto {
   white-space: pre-wrap;
 }
 
-.registro mark {
+.m-mesa .m-registro mark {
   background: #f2c94c;
 }
 
-.registro-nota {
+.m-mesa .m-registro-nota {
   margin-top: 0.4rem;
   font-size: 0.8rem;
 }
 
-.registro-nota ul {
+.m-mesa .m-registro-nota ul {
   margin: 0.2rem 0;
   padding-left: 1.1rem;
 }
 
-.autor {
+.m-mesa .m-autor {
   margin-top: 0.3rem;
   font-size: 0.72rem;
   color: var(--sutil);
 }
 
 @media (max-width: 1100px) {
-  .mesa {
+  .m-mesa {
     flex-wrap: wrap;
   }
 
-  .coluna,
-  .coluna.meio {
+  .m-mesa .m-coluna,
+  .m-mesa .m-coluna.m-meio {
     flex: 1 1 340px;
   }
+}
+
+.m-mesa :is(button, select, input) {
+  all: revert;
+  box-sizing: border-box;
+  font: inherit;
 }

@@ -47,10 +47,10 @@ export default function Celular({ enfermeiro, enfermeiros, pacientes, onAtualiza
   const [gravando, setGravando] = useState(false)
   const gravador = useRef<MediaRecorder | null>(null)
   const vistas = useRef(new Set<string>())
-  const fim = useRef<HTMLDivElement>(null)
+  const conversa = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    fim.current?.scrollIntoView({ behavior: 'smooth' })
+    conversa.current?.scrollTo({ top: conversa.current.scrollHeight, behavior: 'smooth' })
   }, [mensagens, ocupado])
 
   useEffect(() => {
@@ -138,10 +138,10 @@ export default function Celular({ enfermeiro, enfermeiros, pacientes, onAtualiza
   }
 
   return (
-    <div className="celular">
-      <header className="celular-topo">
-        <div className="avatar">{enfermeiro.nome.replace('Enf. ', '')[0]}</div>
-        <div className="celular-titulo">
+    <div className="m-celular">
+      <header className="m-celular-topo">
+        <div className="m-avatar">{enfermeiro.nome.replace('Enf. ', '')[0]}</div>
+        <div className="m-celular-titulo">
           <strong>Assistente do plantão</strong>
           <span>
             {enfermeiro.nome} · plantão {enfermeiro.turno}
@@ -159,7 +159,7 @@ export default function Celular({ enfermeiro, enfermeiros, pacientes, onAtualiza
         </select>
       </header>
 
-      <div className="conversa">
+      <div className="m-conversa" ref={conversa}>
         {mensagens.map((m) => (
           <Balao
             key={m.id}
@@ -170,14 +170,13 @@ export default function Celular({ enfermeiro, enfermeiros, pacientes, onAtualiza
             onFontes={onFontes}
           />
         ))}
-        {ocupado && <div className="balao bot digitando">digitando…</div>}
-        <div ref={fim} />
+        {ocupado && <div className="m-balao m-bot m-digitando">digitando…</div>}
       </div>
 
-      <form className="entrada" onSubmit={enviarTexto}>
+      <form className="m-entrada" onSubmit={enviarTexto}>
         <button
           type="button"
-          className={passagem ? 'chip ativo' : 'chip'}
+          className={passagem ? 'm-chip m-ativo' : 'm-chip'}
           onClick={() => setPassagem((v) => !v)}
           title="A próxima mensagem é a passagem de plantão"
         >
@@ -190,13 +189,13 @@ export default function Celular({ enfermeiro, enfermeiros, pacientes, onAtualiza
           disabled={ocupado}
         />
         {texto.trim() ? (
-          <button type="submit" className="redondo" disabled={ocupado} aria-label="Enviar">
+          <button type="submit" className="m-redondo" disabled={ocupado} aria-label="Enviar">
             ➤
           </button>
         ) : (
           <button
             type="button"
-            className={gravando ? 'redondo gravando' : 'redondo'}
+            className={gravando ? 'm-redondo m-gravando' : 'm-redondo'}
             onClick={alternarGravacao}
             disabled={ocupado}
             aria-label={gravando ? 'Parar e enviar' : 'Gravar áudio'}
@@ -220,24 +219,24 @@ interface BalaoProps {
 function Balao({ m, enfermeiro, enfermeiros, onAtualizar, onFontes }: BalaoProps) {
   if (m.de === 'eu') {
     return (
-      <div className="balao eu">
+      <div className="m-balao m-eu">
         {m.audio ? '🎤 ' : ''}
         {m.texto}
         <small>{hora()}</small>
       </div>
     )
   }
-  if (m.de === 'erro') return <div className="balao erro">{m.texto}</div>
+  if (m.de === 'erro') return <div className="m-balao m-erro">{m.texto}</div>
   if ('resposta' in m) return <RespostaBot resposta={m.resposta} audio={m.audio} enfermeiro={enfermeiro} enfermeiros={enfermeiros} onAtualizar={onAtualizar} onFontes={onFontes} />
   if ('passagem' in m) return <PassagemRecebida passagem={m.passagem} enfermeiros={enfermeiros} onAtualizar={onAtualizar} onFontes={onFontes} />
-  return <div className="balao bot">{m.texto}</div>
+  return <div className="m-balao m-bot">{m.texto}</div>
 }
 
 function Fontes({ pacienteId, fontes, onFontes }: { pacienteId: string; fontes: Fonte[]; onFontes: Props['onFontes'] }) {
   return (
-    <span className="fontes">
+    <span className="m-fontes">
       {fontes.map((f) => (
-        <button key={f.registro_id + f.trecho} className="fonte" title={`“${f.trecho}”`} onClick={() => onFontes(pacienteId, fontes)}>
+        <button key={f.registro_id + f.trecho} className="m-fonte" title={`“${f.trecho}”`} onClick={() => onFontes(pacienteId, fontes)}>
           {f.registro_id.startsWith('AUDIO-') ? 'áudio' : f.registro_id}
         </button>
       ))}
@@ -247,7 +246,7 @@ function Fontes({ pacienteId, fontes, onFontes }: { pacienteId: string; fontes: 
 
 function Pontos({ pacienteId, pontos, onFontes }: { pacienteId: string; pontos: Ponto[]; onFontes: Props['onFontes'] }) {
   return (
-    <ul className="pontos">
+    <ul className="m-pontos">
       {pontos.map((p) => (
         <li key={p.texto}>
           {p.texto} <Fontes pacienteId={pacienteId} fontes={p.fontes} onFontes={onFontes} />
@@ -290,8 +289,8 @@ function RespostaBot({ resposta, audio, enfermeiro, enfermeiros, onAtualizar, on
   }
 
   return (
-    <div className="balao bot">
-      {audio && <div className="transcricao">“{resposta.transcricao}”</div>}
+    <div className="m-balao m-bot">
+      {audio && <div className="m-transcricao">“{resposta.transcricao}”</div>}
       <p>{resposta.resposta}</p>
       {resposta.acoes.map((acao, i) => {
         const pacienteId = String(acao.argumentos.paciente_id ?? '')
@@ -299,24 +298,24 @@ function RespostaBot({ resposta, audio, enfermeiro, enfermeiros, onAtualizar, on
         if (acao.tool === 'resumir_paciente') {
           const dados = lerJson<{ pontos: Ponto[] }>(acao.resultado)
           return (
-            <div key={i} className="cartao">
-              <span className="acao">✓ {rotulo}</span>
+            <div key={i} className="m-cartao">
+              <span className="m-acao">✓ {rotulo}</span>
               {dados ? <Pontos pacienteId={pacienteId} pontos={dados.pontos} onFontes={onFontes} /> : <p>{acao.resultado}</p>}
             </div>
           )
         }
         if (acao.tool === 'registrar_evolucao' || acao.tool === 'rascunhar_evolucao') {
           const registro = lerJson<Registro>(acao.resultado)
-          if (!registro?.id) return <span key={i} className="acao">✗ {acao.resultado}</span>
+          if (!registro?.id) return <span key={i} className="m-acao">✗ {acao.resultado}</span>
           const assinado = assinados[registro.id]
           return (
-            <div key={i} className="cartao">
-              <span className="acao">
+            <div key={i} className="m-cartao">
+              <span className="m-acao">
                 ✓ {rotulo} {registro.id} · {assinado ? 'assinado' : 'rascunho'}
               </span>
               <pre>{registro.texto}</pre>
               {!assinado && (
-                <button className="botao" onClick={() => assinar(pacienteId, registro)}>
+                <button className="m-botao" onClick={() => assinar(pacienteId, registro)}>
                   Conferi, assinar {registro.id}
                 </button>
               )}
@@ -325,25 +324,25 @@ function RespostaBot({ resposta, audio, enfermeiro, enfermeiros, onAtualizar, on
         }
         if (acao.tool === 'preparar_passagem' || acao.tool === 'entregar_passagem') {
           const ps = lerJson<Passagem>(acao.resultado)
-          if (!ps?.id) return <span key={i} className="acao">✗ {acao.resultado}</span>
+          if (!ps?.id) return <span key={i} className="m-acao">✗ {acao.resultado}</span>
           return (
-            <span key={i} className="acao">
+            <span key={i} className="m-acao">
               ✓ {rotulo}: {nomeDe(enfermeiros, ps.de)} → {nomeDe(enfermeiros, ps.para)} ({ps.id}, {ps.status})
             </span>
           )
         }
         return (
-          <span key={i} className="acao">
+          <span key={i} className="m-acao">
             ✓ {rotulo}
           </span>
         )
       })}
       {resposta.passagem && (
-        <div className="cartao">
+        <div className="m-cartao">
           {resposta.passagem.pacientes.map((p) => (
             <div key={p.paciente_id}>
               Leito {p.paciente_id.replace('leito', '')}: {p.registro_id}
-              {!p.mencionado_no_audio && <span className="selo">não mencionado no áudio</span>}
+              {!p.mencionado_no_audio && <span className="m-selo">não mencionado no áudio</span>}
             </div>
           ))}
         </div>
@@ -383,17 +382,17 @@ function PassagemRecebida({ passagem, enfermeiros, onAtualizar, onFontes }: { pa
   }
 
   return (
-    <div className="balao bot passagem">
+    <div className="m-balao m-bot m-passagem">
       <p>
         <strong>{nomeDe(enfermeiros, passagem.de)}</strong> te passou o plantão ({passagem.pacientes.length} leitos).
       </p>
       {passagem.pacientes.map((p) => {
         const nota = notas[p.paciente_id]?.nota
         return (
-          <div key={p.paciente_id} className="cartao">
-            <span className="acao">
+          <div key={p.paciente_id} className="m-cartao">
+            <span className="m-acao">
               Leito {p.paciente_id.replace('leito', '')} · {nota ? GRAVIDADE[nota.gravidade_geral] : '…'}
-              {!p.mencionado_no_audio && <span className="selo">não mencionado no áudio</span>}
+              {!p.mencionado_no_audio && <span className="m-selo">não mencionado no áudio</span>}
             </span>
             {nota && (
               <>
@@ -405,18 +404,18 @@ function PassagemRecebida({ passagem, enfermeiros, onAtualizar, onFontes }: { pa
                     <Pontos pacienteId={p.paciente_id} pontos={nota.acoes} onFontes={(id, f) => onFontes(id, comNota(f, p.registro_id))} />
                   </>
                 )}
-                {nota.contingencias && <p className="contingencia">{nota.contingencias}</p>}
+                {nota.contingencias && <p className="m-contingencia">{nota.contingencias}</p>}
               </>
             )}
           </div>
         )
       })}
       {status === 'ciente' ? (
-        <span className="acao">✓ Ciente registrado no prontuário</span>
+        <span className="m-acao">✓ Ciente registrado no prontuário</span>
       ) : (
-        <div className="ciente">
+        <div className="m-ciente">
           <input value={sintese} onChange={(e) => setSintese(e.target.value)} placeholder="Sua síntese (o S do I-PASS)" />
-          <button className="botao" onClick={ciente}>
+          <button className="m-botao" onClick={ciente}>
             Ciente
           </button>
         </div>
