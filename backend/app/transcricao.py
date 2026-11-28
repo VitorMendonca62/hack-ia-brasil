@@ -10,12 +10,14 @@ AUDIO_EXEMPLO = Path(__file__).resolve().parents[2] / "data" / "audio" / "exempl
 router = APIRouter()
 
 
-async def transcrever_com_cache(nome: str, conteudo: bytes, tipo: str) -> str:
+async def transcrever_com_cache(
+    nome: str, conteudo: bytes, tipo: str, vocabulario: str = ""
+) -> str:
     chave = f"transcricao_{cache.chave(conteudo.hex())}"
     guardado = cache.ler(chave)
     if guardado is not None:
         return guardado["texto"]
-    texto = await llm.transcrever_audio(nome, conteudo, tipo)
+    texto = await llm.transcrever_audio(nome, conteudo, tipo, vocabulario)
     cache.salvar(chave, {"texto": texto})
     return texto
 

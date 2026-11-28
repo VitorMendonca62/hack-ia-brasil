@@ -67,7 +67,7 @@ async def gerar_json_async(prompt: str, schema) -> dict:
 MODELO_TRANSCRICAO = "gpt-4o-mini-transcribe"
 
 
-async def transcrever_audio(nome: str, conteudo: bytes, tipo: str) -> str:
+async def transcrever_audio(nome: str, conteudo: bytes, tipo: str, vocabulario: str = "") -> str:
     s = config.settings
     if s.openai_api_key is None or not s.openai_api_key.get_secret_value():
         raise LLMIndisponivel(503, "LLM não configurado")
@@ -78,7 +78,10 @@ async def transcrever_audio(nome: str, conteudo: bytes, tipo: str) -> str:
     )
     try:
         resposta = await cliente.audio.transcriptions.create(
-            model=MODELO_TRANSCRICAO, file=(nome, conteudo, tipo), language="pt"
+            model=MODELO_TRANSCRICAO,
+            file=(nome, conteudo, tipo),
+            language="pt",
+            prompt=vocabulario or openai.omit,
         )
     except openai.APIError as exc:
         raise traduzir_erro(exc) from exc

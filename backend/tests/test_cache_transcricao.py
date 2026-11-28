@@ -75,7 +75,7 @@ def test_prompt_diferente_nao_usa_cache_antigo(pasta, modelo, settings, sem_espe
 def transcritor(monkeypatch):
     chamadas = []
 
-    async def falso(nome, conteudo, tipo):
+    async def falso(nome, conteudo, tipo, vocabulario=""):
         chamadas.append((nome, tipo))
         return "Suspendo a insulina NPH na manhã da EDA."
 
