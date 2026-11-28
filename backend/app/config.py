@@ -16,5 +16,7 @@ class Settings(BaseSettings):
     openai_timeout_seconds: float = 30
     openai_max_retries: int = 2
 
+    demo_cache: bool = False
+
 
 settings = Settings()
