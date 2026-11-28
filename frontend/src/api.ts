@@ -9,7 +9,7 @@ import type {
   RespostaVoz,
 } from './tipos'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '')
 
 export interface ChatResponse {
   reply: string
@@ -19,7 +19,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const json = typeof init?.body === 'string'
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: json ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      'ngrok-skip-browser-warning': '1',
+      ...(json ? { 'Content-Type': 'application/json' } : {}),
+    },
   })
   if (!res.ok) {
     const erro = await res.json().catch(() => null)
