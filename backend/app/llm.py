@@ -35,3 +35,30 @@ def traduzir_erro(exc: openai.APIError) -> LLMIndisponivel:
     if isinstance(exc, openai.APITimeoutError):
         return LLMIndisponivel(504, "Provedor de LLM não respondeu a tempo")
     return LLMIndisponivel(502, "Erro no provedor de LLM")
+
+
+def _estruturado(schema):
+    return get_llm().with_structured_output(schema, method="json_schema", strict=True)
+
+
+def gerar_json(prompt: str, schema) -> dict:
+    try:
+        return _estruturado(schema).invoke(prompt).model_dump()
+    except LLMIndisponivel:
+        raise
+    except openai.APIError as exc:
+        raise traduzir_erro(exc) from exc
+    except Exception as exc:
+        raise LLMIndisponivel(502, "Resposta inválida do provedor de LLM") from exc
+
+
+async def gerar_json_async(prompt: str, schema) -> dict:
+    try:
+        resposta = await _estruturado(schema).ainvoke(prompt)
+    except LLMIndisponivel:
+        raise
+    except openai.APIError as exc:
+        raise traduzir_erro(exc) from exc
+    except Exception as exc:
+        raise LLMIndisponivel(502, "Resposta inválida do provedor de LLM") from exc
+    return resposta.model_dump()

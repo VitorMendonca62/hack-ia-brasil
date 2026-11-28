@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import prontuario
+from app import agentes, prontuario, sintese
 from app.config import settings
 from app.graph import get_graph
 from app.llm import LLMIndisponivel
@@ -20,6 +20,8 @@ app.add_middleware(
 )
 
 app.include_router(prontuario.router)
+app.include_router(agentes.router)
+app.include_router(sintese.router)
 
 
 @app.exception_handler(LLMIndisponivel)
