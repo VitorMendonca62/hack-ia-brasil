@@ -15,7 +15,7 @@
 - A Resolução Cofen 514/2016 (Guia de Recomendações para Registro de Enfermagem) separa dois registros:
   - a **anotação**, que é de toda a equipe, pontual e com dados brutos;
   - a **evolução**, que é privativa do enfermeiro, diária, cobre as últimas 24 horas, analisa os dados e é discriminada por sistemas.
-  
+
   A Resolução 736/2024 põe a evolução como a 5ª etapa do Processo de Enfermagem.
 - Hoje o `registrar_evolucao` da task 002 transforma o ditado num registro pontual, ou seja, numa anotação. Não existe a evolução das 24 horas que o enfermeiro escreve e assina.
 - Decisão do time (Sâmia, 28/11): quem dita a evolução no produto é o **enfermeiro**.

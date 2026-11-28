@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from app import evolucao, llm, prontuario
+from app import evolucao, ferramentas, llm, prontuario
+from tests.falsos import rodar_tool
 
 DITADO = "Evolução do leito 3: consciente, desorientado de madrugada, PA 130 por 80, FC 88."
 
@@ -33,7 +34,7 @@ def modelo(monkeypatch):
         estado["prompts"].append(prompt)
         return estado["resposta"]
 
-    monkeypatch.setattr(llm, "gerar_json_async", falso, raising=False)
+    monkeypatch.setattr(llm, "gerar_json_async", falso)
     return estado
 
 
@@ -70,13 +71,42 @@ def test_secao_inventada_some_e_vira_falta(modelo):
     registro, lista = rascunhar()
     assert "Respiratório" not in registro.texto
     assert "Circulatório: FC 88 bpm." in registro.texto
-    assert "Sem registro do respiratório" in lista
+    assert "Sem registro: Respiratório" in lista
 
 
 def test_fonte_do_ditado_precisa_estar_no_ditado(modelo):
     modelo["resposta"] = resposta(circulatorio=secao("PA 150x90 mmHg.", "ditado", "PA 150 por 90"))
     registro, _ = rascunhar()
     assert "Circulatório" not in registro.texto
+
+
+def test_valor_sem_fonte_derruba_a_secao(modelo):
+    modelo["resposta"] = resposta(
+        circulatorio=secao("PA 190x100 mmHg, FC 88 bpm.", "DITADO", "FC 88"),
+    )
+    registro, lista = rascunhar()
+    assert "Circulatório" not in registro.texto
+    assert "Sem registro: Circulatório" in lista
+
+
+def test_sem_secoes_nao_sobra_linha_em_branco(modelo):
+    registro, _ = rascunhar()
+    assert registro.texto == f"Dia 3 de internação.\n\nDitado: {DITADO}"
+
+
+def test_registro_fora_da_janela_nao_entra_nem_vale_como_fonte(modelo):
+    futuro = prontuario.adicionar_registro(
+        "leito3",
+        {"tipo": "enfermagem", "dia": 4, "hora": "08:00", "autor": "x", "texto": "PA 100x60"},
+    )
+    modelo["resposta"] = resposta(
+        circulatorio=secao("PA 100x60 mmHg.", futuro.id, "PA 100x60"),
+        neurologico=secao("Paciente internado.", "EV-1", "Paciente"),
+    )
+    registro, _ = rascunhar()
+    assert f"[{futuro.id} |" not in modelo["prompts"][0]
+    assert "Circulatório" not in registro.texto
+    assert "Neurológico" not in registro.texto
 
 
 def test_contexto_de_ontem_e_hoje_sem_passagem(modelo):
@@ -108,8 +138,8 @@ def test_contexto_de_ontem_e_hoje_sem_passagem(modelo):
 
 def test_faltas_dos_sistemas_vazios(modelo):
     _, lista = rascunhar()
-    for rotulo in ("neurológico", "respiratório", "circulatório", "nutricional e digestivo"):
-        assert f"Sem registro do {rotulo}" in lista
+    for rotulo in ("Neurológico", "Respiratório", "Circulatório", "Locomotor e pele"):
+        assert f"Sem registro: {rotulo}" in lista
     assert "Sem registro de dispositivos (ou 'sem dispositivos')" in lista
 
 
@@ -126,9 +156,19 @@ def test_faltas_de_forma():
     assert not any("dispositivos" in item for item in lista)
 
 
+def test_cada_sinal_vital_precisa_de_valor():
+    secoes = {campo: "x" for campo, _ in evolucao.SISTEMAS}
+    texto = "Circulatório: PA 130x80 mmHg, afebril há 24h.\nRespiratório: saturação adequada."
+    lista = evolucao.faltas(secoes, texto)
+    assert "Temperatura sem valor (o Cofen pede valores exatos)" in lista
+    assert "Saturação sem valor (o Cofen pede valores exatos)" in lista
+    assert not any("Pressão" in item for item in lista)
+
+
 def test_tambem_nao_e_termo_de_valor():
     secoes = {campo: "x" for campo, _ in evolucao.SISTEMAS}
     secoes["circulatorio"] = "PA 120x80 mmHg, também FC 80."
+    secoes["respiratorio"] = "FR 18 irpm."
     assert evolucao.faltas(secoes, "Circulatório: PA 120x80 mmHg, também FC 80.") == []
 
 
@@ -163,3 +203,16 @@ def test_prompt_sem_gabarito():
         "endoscopia",
     ):
         assert termo not in texto
+
+
+def test_tool_rascunha_e_lista_o_que_faltou(modelo):
+    msg = rodar_tool(ferramentas.rascunhar_evolucao, paciente_id="seu José")
+    assert msg.artifact.tipo == "enfermagem" and msg.artifact.status == "rascunho"
+    assert msg.content.startswith(f"Rascunhou {msg.artifact.id} em rascunho. Faltou registrar:")
+
+
+def test_tool_sem_ditado_volta_como_texto(modelo):
+    sessao = {"configurable": {"enfermeiro_id": "paula", "transcricao": ""}}
+    msg = rodar_tool(ferramentas.rascunhar_evolucao, config=sessao, paciente_id="leito3")
+    assert msg.artifact is None
+    assert "Não foi possível rascunhar a evolução" in msg.content

@@ -8,7 +8,14 @@ from app import llm
 from app.contrato import Fonte, Paciente, Registro
 from app.enfermeiros import enfermeiro
 from app.prompts import carregar_prompt
-from app.prontuario import adicionar_registro, fontes_validas, paciente, registros
+from app.prontuario import (
+    adicionar_registro,
+    buscar_registro,
+    fontes_validas,
+    normalizar,
+    paciente,
+    registros,
+)
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +38,14 @@ GENERICOS = [
     r"ssvv est[aá]veis",
 ]
 DE_VALOR = ["bem", "mal", "muito", "pouco"]
+VITAIS = [
+    (r"\b(pa|press[aã]o arterial)\b", r"\d+\s*(x|/|por)\s*\d+", "Pressão arterial"),
+    (r"\b(fc|frequ[eê]ncia card[ií]aca)\b", r"\d+", "Frequência cardíaca"),
+    (r"\b(fr|frequ[eê]ncia respirat[oó]ria)\b", r"\d+", "Frequência respiratória"),
+    (r"\b(spo2|sato2|satura[cç][aã]o)\b", r"\d+\s*%", "Saturação"),
+    (r"\b(temperatura|tax|afebril|febril|febre)\b", r"\b3[4-9]([.,]\d)?\b", "Temperatura"),
+]
+NUMERO = re.compile(r"(?<![a-z0-9])\d+(?:[.,]\d+)?")
 AUDIO = "AUDIO-DITADO"
 
 
@@ -58,7 +73,11 @@ class EvolucaoModelo(BaseModel):
 
 
 def contexto(p: Paciente) -> list[Registro]:
-    return [r for r in registros(p.id) if r.tipo != "passagem" and r.dia >= p.dia_internacao - 1]
+    return [
+        r
+        for r in registros(p.id)
+        if r.tipo != "passagem" and p.dia_internacao - 1 <= r.dia <= p.dia_internacao
+    ]
 
 
 def montar_prompt(p: Paciente, ditado: str) -> str:
@@ -77,30 +96,50 @@ def montar_prompt(p: Paciente, ditado: str) -> str:
     )
 
 
-def secao_valida(paciente_id: str, secao: dict, ditado: str) -> str:
+def numeros(texto: str) -> set[str]:
+    return {n.replace(",", ".") for n in NUMERO.findall(normalizar(texto))}
+
+
+def secao_valida(p: Paciente, secao: dict, ditado: str) -> str:
     texto = secao["texto"].strip()
     if not texto:
         return ""
+    janela = {r.id for r in contexto(p)}
     fontes = []
     for f in secao["fontes"]:
         registro_id = f["registro_id"].strip()
         if registro_id.lower().startswith(("ditado", "audio")):
             registro_id = AUDIO
-        fontes.append(Fonte(registro_id=registro_id, trecho=f["trecho"]))
-    return texto if fontes_validas(paciente_id, fontes, ditado) else ""
+        if registro_id == AUDIO or registro_id in janela:
+            fontes.append(Fonte(registro_id=registro_id, trecho=f["trecho"]))
+    validas = fontes_validas(p.id, fontes, ditado)
+    origem = " ".join(
+        ditado if f.registro_id == AUDIO else buscar_registro(p.id, f.registro_id).texto
+        for f in validas
+    )
+    if not validas or not numeros(texto) <= numeros(origem):
+        return ""
+    return texto
+
+
+def vitais_sem_valor(texto: str) -> list[str]:
+    lista = []
+    for termo, valor, nome in VITAIS:
+        for achado in re.finditer(termo, texto):
+            if not re.search(valor, texto[achado.end() : achado.end() + 30]):
+                lista.append(f"{nome} sem valor (o Cofen pede valores exatos)")
+                break
+    return lista
 
 
 def faltas(secoes: dict[str, str], texto: str) -> list[str]:
     rotulos = dict(SISTEMAS)
-    lista = [
-        f"Sem registro do {rotulos[campo].lower()}"
-        for campo, _ in SISTEMAS[:6]
-        if not secoes[campo]
-    ]
-    vitais = secoes["circulatorio"] + secoes["respiratorio"]
-    if vitais and not re.search(r"\d", vitais):
-        lista.append("Sinais vitais sem valor (o Cofen pede valores exatos)")
+    lista = [f"Sem registro: {rotulos[campo]}" for campo, _ in SISTEMAS[:6] if not secoes[campo]]
+    for campo in ("circulatorio", "respiratorio"):
+        if secoes[campo] and not re.search(r"\d", secoes[campo]):
+            lista.append("Sinais vitais sem valor (o Cofen pede valores exatos)")
     gerado = texto.split("\n\nDitado:")[0].lower()
+    lista += vitais_sem_valor(gerado)
     for padrao in GENERICOS:
         achado = re.search(padrao, gerado)
         if achado:
@@ -121,9 +160,10 @@ async def rascunhar(
     if not ditado.strip():
         raise ValueError("Não há ditado para a evolução")
     bruto = await llm.gerar_json_async(montar_prompt(p, ditado), EvolucaoModelo)
-    secoes = {campo: secao_valida(paciente_id, bruto[campo], ditado) for campo, _ in SISTEMAS}
+    secoes = {campo: secao_valida(p, bruto[campo], ditado) for campo, _ in SISTEMAS}
     linhas = [f"{rotulo}: {secoes[campo]}" for campo, rotulo in SISTEMAS if secoes[campo]]
-    texto = f"Dia {p.dia_internacao} de internação.\n" + "\n".join(linhas) + f"\n\nDitado: {ditado}"
+    cabecalho = f"Dia {p.dia_internacao} de internação."
+    texto = "\n".join([cabecalho, *linhas]) + f"\n\nDitado: {ditado}"
     registro = adicionar_registro(
         paciente_id,
         {
