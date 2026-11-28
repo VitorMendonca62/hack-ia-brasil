@@ -37,6 +37,8 @@ backend/
 │   ├── schemas.py     # modelos de request/response
 │   ├── llm.py         # cliente da OpenAI (único lugar que o cria) e tradução de erros
 │   ├── prompts.py     # carrega os prompts de backend/prompts/
+│   ├── contrato.py    # modelos do contrato v1 (Paciente, Registro, Achado, Alerta, NotaIPASS)
+│   ├── prontuario.py  # prontuário em memória (carrega data/pacientes/*.json) e rotas /pacientes
 │   └── graph/
 │       ├── state.py   # estado do grafo
 │       └── workflow.py# definição e compilação do grafo LangGraph
@@ -83,6 +85,9 @@ A URL da API vem de `VITE_API_URL` (padrão `http://localhost:8000`). Todas as c
 |--------|-----------|-----------------------------------------------|
 | GET    | `/health` | Health check                                  |
 | POST   | `/chat`   | `{ "message": str }` → `{ "reply": str }` via grafo |
+| GET    | `/pacientes` | Lista de `Paciente` |
+| GET    | `/pacientes/{id}/prontuario` | `{ paciente, registros }` (404 se não existir) |
+| POST   | `/pacientes/{id}/registros` | Registro sem `id` → `Registro` com id gerado (EV-4, PA-1...) |
 
 Erros de `/chat` (corpo `{ "detail": str }`, sem detalhes internos):
 
