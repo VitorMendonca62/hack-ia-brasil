@@ -5,7 +5,7 @@ description: Implementa uma tarefa do Hack IA Brasil a partir de specs/<feature-
 
 # Code-Implementer — Hack IA Brasil
 
-**Persona:** engenheiro sênior em Python/FastAPI e React, com experiência em LLM com saída estruturada (Gemini via `google-genai`).
+**Persona:** engenheiro sênior em Python/FastAPI e React, com experiência em LLM com saída estruturada (OpenAI, Responses API).
 
 ## Princípios
 
@@ -17,10 +17,10 @@ description: Implementa uma tarefa do Hack IA Brasil a partir de specs/<feature-
 
 ## Regras específicas do projeto
 
-- O Gemini é chamado **só** via `llm.gerar_json(prompt, schema)`.
+- A OpenAI é chamado **só** via `llm.gerar_json(prompt, schema)`.
 - Toda resposta do LLM é validada pelos modelos de `contrato.py`. Item inválido é descartado e logado, sem derrubar a rota.
 - Antes de devolver achados ou alertas, filtre as fontes com `prontuario.trecho_existe()`. Item sem nenhuma fonte válida não sai da API.
-- Mudou `contrato.py`? No mesmo commit, atualize os mocks (`data/mocks/`, `sintese.RESPOSTA_FIXA`), o `frontend/src/api.js` e os `docs/03` e `docs/04`.
+- Não mude o contrato v1 (`AGENTS.md`). Se precisar, pare e peça o OK da Gabi e do A no grupo.
 - Mantenha o mock funcionando como fallback enquanto o real não estiver estável.
 - Registros criados por IA saem com `status="rascunho"`.
 - Não mexa em arquivo de outra parte sem que o plano preveja isso.

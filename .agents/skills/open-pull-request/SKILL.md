@@ -30,7 +30,7 @@ description: Abre um pull request do Hack IA Brasil com o gh. Use SOMENTE quando
    ## How
    ## Testing
    ## Impact
-   - Parte(s) afetada(s): A | B | C | D | E
+   - Parte(s) afetada(s): A | B | C | D
    - Contrato: none | additive | breaking
    - Roteiro da demo afetado? sim/não
    ## Checklist
