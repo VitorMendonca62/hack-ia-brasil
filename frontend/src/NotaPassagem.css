@@ -1,0 +1,118 @@
+.nota-passagem {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 2px dashed var(--cor-rascunho, #d97706);
+  border-radius: var(--raio, 8px);
+  background: var(--cor-superficie-nota, #fffbeb);
+  color: var(--cor-texto, #0f172a);
+  font-size: 16px;
+}
+
+.nota-passagem--assinada {
+  border-style: solid;
+  border-color: var(--cor-resolvido, #16a34a);
+  background: var(--cor-superficie, #fff);
+}
+
+.nota-passagem__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nota-passagem__titulo { margin: 0 0 6px; font-size: 18px; }
+
+.nota-passagem__selo {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--cor-rascunho-fundo, #fef3c7);
+  color: var(--cor-rascunho-texto, #92400e);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nota-passagem__selo--assinada {
+  background: var(--cor-resolvido-fundo, #dcfce7);
+  color: var(--cor-resolvido-texto, #166534);
+}
+
+.nota-passagem__assinar {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--raio, 8px);
+  background: var(--cor-primaria, #2563eb);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nota-passagem__assinar:disabled { opacity: 0.6; cursor: wait; }
+
+.nota-passagem__secao h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.nota-passagem__secao p { margin: 0; line-height: 1.5; }
+
+.nota-passagem__letra {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cor-primaria, #2563eb);
+  color: #fff;
+  font-size: 14px;
+}
+
+.nota-passagem__gravidade {
+  font-weight: 700;
+  color: var(--cor-media, #d97706);
+}
+
+.nota-passagem__gravidade--estavel { color: var(--cor-resolvido, #16a34a); }
+.nota-passagem__gravidade--instavel { color: var(--cor-alta, #dc2626); }
+
+.nota-passagem__acoes { margin: 0; padding-left: 22px; }
+.nota-passagem__acoes li { margin-bottom: 4px; }
+
+.nota-passagem__acoes button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nota-passagem__acoes button:hover { text-decoration: underline; }
+
+.nota-passagem__ref {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--cor-selo, #f1f5f9);
+  color: var(--cor-link, #2563eb);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nota-passagem__sintese {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--cor-borda, #e2e8f0);
+  border-radius: var(--raio, 8px);
+  font: inherit;
+  resize: vertical;
+}
