@@ -1,10 +1,13 @@
 from functools import lru_cache
 
+import httpx
 import openai
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
 from app import config
+
+URL_ELEVENLABS = "https://api.elevenlabs.io/v1/speech-to-text"
 
 
 class LLMIndisponivel(Exception):
@@ -49,20 +52,24 @@ async def gerar_json_async(prompt: str, schema: type[BaseModel]) -> dict:
 
 async def transcrever(arquivo: bytes, nome: str, vocabulario: str) -> str:
     s = config.settings
-    if s.openai_api_key is None or not s.openai_api_key.get_secret_value():
-        raise LLMIndisponivel(503, "LLM não configurado")
-    cliente = openai.AsyncOpenAI(
-        api_key=s.openai_api_key.get_secret_value(),
-        timeout=s.openai_timeout_seconds,
-        max_retries=s.openai_max_retries,
-    )
+    if s.elevenlabs_api_key is None or not s.elevenlabs_api_key.get_secret_value():
+        raise LLMIndisponivel(503, "Transcrição não configurada")
     try:
-        r = await cliente.audio.transcriptions.create(
-            model=s.openai_transcribe_model,
-            file=(nome, arquivo),
-            language="pt",
-            prompt=vocabulario,
-        )
-    except openai.APIError as exc:
-        raise traduzir_erro(exc) from exc
-    return r.text
+        async with httpx.AsyncClient(timeout=s.openai_timeout_seconds) as cliente:
+            r = await cliente.post(
+                URL_ELEVENLABS,
+                headers={"xi-api-key": s.elevenlabs_api_key.get_secret_value()},
+                data={"model_id": s.elevenlabs_transcribe_model, "language_code": "por"},
+                files={"file": (nome, arquivo)},
+            )
+    except httpx.TimeoutException as exc:
+        raise LLMIndisponivel(504, "Transcrição não respondeu a tempo") from exc
+    except httpx.HTTPError as exc:
+        raise LLMIndisponivel(502, "Erro na transcrição") from exc
+    if r.status_code in (401, 403):
+        raise LLMIndisponivel(502, "Falha ao autenticar com a transcrição")
+    if r.status_code == 429:
+        raise LLMIndisponivel(503, "Transcrição sobrecarregada, tente novamente")
+    if r.status_code >= 400:
+        raise LLMIndisponivel(502, "Erro na transcrição")
+    return r.json().get("text", "")
