@@ -12,7 +12,7 @@
 ## 1. Contexto e Motivação
 - Hoje o backend tem `get_llm()` (langchain-openai) e os prompts dos 4 agentes, mas não tem `gerar_json_async` nem o endpoint dos agentes: o `agentes.py` antigo (`git show 312191e:backend/agentes.py`) se perdeu no merge do PR #5 e usava o SDK `openai` direto, que não existe mais.
 - O C (síntese) depende de `gerar_json_async`; o front não tem painel da equipe.
-- Pedido original: `docs/tasks/B.md` (B1–B4). Entrada: não há `specs/sdd-002-*/tasks.txt`, então o plano parte do `docs/tasks/B.md`.
+- Pedido original: `specs/sdd-002-agentes/tasks.txt` (itens 1–5), que resume o `docs/tasks/B.md` (B1–B4).
 - Rastreabilidade: `docs/01` §1, §3, §4; `docs/02` §1, §2; `docs/03` (schemas internos); `docs/04` (OpenAI).
 
 **Divergências resolvidas a favor do `AGENTS.md`** (o `docs/tasks/B.md` e o `docs/04` estão desatualizados; a Gabi deve corrigir):

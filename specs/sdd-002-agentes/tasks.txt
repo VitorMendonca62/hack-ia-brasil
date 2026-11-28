@@ -1,0 +1,57 @@
+TASK 002: Os 4 agentes, o cache de demo e o painel da equipe (parte B)
+
+OBJETIVO
+Ter os 4 agentes (clínico, enfermagem, farmácia, nutrição) lendo o prontuário de verdade pelo
+backend, com fontes validadas, e o painel da equipe no front rodando a revisão até a síntese.
+
+CONTEXTO ATUAL
+- backend/app/llm.py: get_llm() (ChatOpenAI), traduzir_erro(exc) e LLMIndisponivel. Falta gerar_json_async.
+- backend/prompts/*.md: prompts dos 4 agentes + comum.md, prontos.
+- O agentes.py antigo se perdeu no merge do PR #5 (git show 312191e:backend/agentes.py) e usava o
+  gerar_json_async antigo, com o SDK openai direto.
+- Frontend: só a tela de teste do /chat.
+
+ESCOPO
+1. gerar_json_async(prompt, schema) em backend/app/llm.py
+   - Em cima do get_llm(), com saída estruturada estrita (schema = BaseModel, todos os campos
+     obrigatórios, listas embrulhadas num modelo). Devolve dict.
+   - Erro da OpenAI vira LLMIndisponivel via traduzir_erro. Pronto antes do C começar a síntese.
+
+2. Endpoint POST /pacientes/{id}/agentes/{agente} em backend/app/agentes.py (APIRouter)
+   - registros(paciente_id) sem os de tipo "passagem", um por linha:
+     [PR-3 | prescricao | Dia 3 11:30 | Dr. Ricardo Lima] texto
+   - Prompt: prompts/<agente>.md + prompts/comum.md + paciente + registros.
+   - Schema do modelo sem id e sem agente. No máximo 3 achados.
+   - Cada fonte passa em trecho_existe; fonte inválida sai, achado sem fonte é descartado.
+   - Ids gerados no código: farmacia-1, farmacia-2...
+   - Devolve {agente, achados, descartados}. 404 se o agente não for um dos 4.
+   - Prompts sem citar os riscos do gabarito. Se um caso falhar, ajustar o critério geral.
+
+3. Front (frontend/src/)
+   - revisao.ts: useRevisao(pacienteId) -> {estados, alertas, nota, revisando, rodar, tentarDeNovo}.
+     rodar(): 4 cards em "lendo", 4 chamadas em paralelo (Promise.allSettled), cada card atualiza
+     quando o seu agente responde; depois POST /sintese com os achados e alertas_anteriores.
+     Agente com erro: a síntese roda com os outros e o card mostra "Não foi possível revisar. Tentar de novo."
+   - PainelEquipe, CardAgente, Alerta (props do AGENTS.md), cada um com o seu .css.
+     Alertas ativos por gravidade, resolvidos no fim, riscados com "Resolvido em EV-4".
+
+4. Cache de demo
+   - Resposta bem-sucedida salva em data/cache/{paciente}_agente_{agente}.json.
+   - Com DEMO_CACHE=1, lê do cache e espera 1 a 3 s, sem chamar o modelo.
+   - Commitar o cache dos leitos 3 e 5 de uma rodada real boa.
+
+5. Testes (backend/tests/), sem chamar a OpenAI
+   - Fonte inválida, registro_id errado, achado sem fonte, lista vazia, erro do LLM, agente inválido,
+     ids sequenciais, cache, prompts sem termos do gabarito.
+
+FORA DO ESCOPO
+- Síntese e assinar (C), transcrição, mudanças no contrato.
+- main.py, config.py, api.ts, tipos.ts (A): o que for preciso neles é pedido ao A.
+
+CRITÉRIOS DE ACEITE
+- Leito 3, 3 rodadas seguidas: farmácia e nutrição acham o risco da insulina com jejum, e a farmácia
+  acha o da creatinina, com fontes válidas.
+- Leito 5: no máximo um achado de gravidade baixa somando os 4 agentes.
+- No checkpoint, os cards terminam em momentos diferentes e clicar num alerta acende as fontes.
+- Com DEMO_CACHE=1 a demo roda sem internet.
+- uv run pytest, uv run ruff check . e npm run lint / npm run build passam.
