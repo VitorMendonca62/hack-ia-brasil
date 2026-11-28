@@ -203,7 +203,7 @@ RespostaVoz:{transcricao, resposta, acoes: [AcaoVoz], fontes: [Fonte],
 O que **muda** no v1:
 
 ```
-AcaoIPASS:  {texto, alerta_id: str | null, fontes: [Fonte]}   // antes: alerta_id obrigatório, sem fontes
+AcaoIPASS:  {texto, fontes: [Fonte]}                         // sai alerta_id, entram fontes
 NotaIPASS:  + pontos: [{texto, fontes: [Fonte]}]              // o resumo vira lista de pontos citados
 Fonte:      registro_id também pode ser "AUDIO-PS-n"          // trecho conferido na transcrição
 ```
@@ -223,7 +223,7 @@ POST /passagens/{id}/ciente         body: {sintese_receptor} -> Passagem
 POST /pacientes/{id}/registros/{registro_id}/assinar  -> Registro   (já previsto; vale também para "enfermagem" em rascunho)
 ```
 
-Continuam: `/health`, `/pacientes`, `/pacientes/{id}/prontuario`, `/pacientes/{id}/registros`. Saem os endpoints `/agentes/{agente}` e `/sintese`. Com eles saem `Achado`, `Alerta`, `RespostaAgente`, `PedidoSintese` e `RespostaSintese` do contrato, e `NotaIPASS.acoes[].alerta_id` fica sempre `null` (pode ser removido de vez na v2).
+Continuam: `/health`, `/pacientes`, `/pacientes/{id}/prontuario`, `/pacientes/{id}/registros`. Saem os endpoints `/agentes/{agente}` e `/sintese`. Com eles saem `Achado`, `Alerta`, `RespostaAgente`, `PedidoSintese` e `RespostaSintese` do contrato. O `alerta_id` das ações da nota também sai.
 
 ## 10. Frontend
 
