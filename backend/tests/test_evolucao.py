@@ -3,9 +3,12 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
 
-from app import evolucao, ferramentas, llm, prontuario
-from tests.falsos import rodar_tool
+from app import assistente, evolucao, ferramentas, llm, prontuario
+from app.main import app
+from tests.falsos import LLMComTools, chamada, rodar_tool
 
 DITADO = "Evolução do leito 3: consciente, desorientado de madrugada, PA 130 por 80, FC 88."
 
@@ -89,6 +92,23 @@ def test_valor_sem_fonte_derruba_a_secao(modelo):
     assert "Sem registro: Circulatório" in lista
 
 
+@pytest.mark.parametrize(
+    "texto", ["PA 130x100 mmHg.", "PA 130x99 mmHg.", "FC 130 bpm.", "Pressão arterial 80x130."]
+)
+def test_medida_trocada_derruba_a_secao(modelo, texto):
+    modelo["resposta"] = resposta(circulatorio=secao(texto, "DITADO", "PA 130 por 80"))
+    registro, _ = rascunhar()
+    assert "Circulatório" not in registro.texto
+
+
+def test_medida_igual_com_outra_grafia_entra(modelo):
+    modelo["resposta"] = resposta(
+        circulatorio=secao("Pressão arterial 130/80 mmHg, FC de 88 bpm.", "DITADO", "FC 88")
+    )
+    registro, _ = rascunhar()
+    assert "Circulatório: Pressão arterial 130/80 mmHg, FC de 88 bpm." in registro.texto
+
+
 def test_sem_secoes_nao_sobra_linha_em_branco(modelo):
     registro, _ = rascunhar()
     assert registro.texto == f"Dia 3 de internação.\n\nDitado: {DITADO}"
@@ -163,6 +183,41 @@ def test_cada_sinal_vital_precisa_de_valor():
     assert "Temperatura sem valor (o Cofen pede valores exatos)" in lista
     assert "Saturação sem valor (o Cofen pede valores exatos)" in lista
     assert not any("Pressão" in item for item in lista)
+
+
+@pytest.mark.parametrize(
+    ("texto", "sem_valor", "com_valor"),
+    [
+        ("FC não registrada. PA 130x80 mmHg.", "Frequência cardíaca", "Pressão arterial"),
+        ("FC normal, FR 18 irpm.", "Frequência cardíaca", "Frequência respiratória"),
+        ("Afebril, Tax 36,5 °C. Saturando 97%.", None, "Temperatura"),
+        ("Temperatura 40,0 °C. SpO2 em ar ambiente.", "Saturação", "Temperatura"),
+    ],
+)
+def test_aviso_de_vital_sem_valor(texto, sem_valor, com_valor):
+    secoes = {campo: "x" for campo, _ in evolucao.SISTEMAS}
+    secoes["circulatorio"] = secoes["respiratorio"] = "1"
+    lista = evolucao.faltas(secoes, f"Circulatório: {texto}")
+    if sem_valor:
+        assert f"{sem_valor} sem valor (o Cofen pede valores exatos)" in lista
+    assert not any(item.startswith(com_valor) for item in lista)
+
+
+def test_resposta_do_agente_traz_o_que_faltou(modelo, monkeypatch):
+    falso = LLMComTools(
+        responses=[
+            chamada("rascunhar_evolucao", paciente_id="leito3"),
+            AIMessage(content="Rascunhei a evolução."),
+        ]
+    )
+    monkeypatch.setattr(assistente, "get_llm", lambda: falso)
+    dados = (
+        TestClient(app)
+        .post("/voz/texto", json={"enfermeiro_id": "paula", "texto": "a evolução do dia"})
+        .json()
+    )
+    assert dados["registros"][0]["status"] == "rascunho"
+    assert dados["resposta"].startswith("Rascunhei a evolução. Faltou registrar: Sem registro:")
 
 
 def test_tambem_nao_e_termo_de_valor():

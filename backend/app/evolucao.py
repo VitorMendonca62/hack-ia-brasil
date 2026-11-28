@@ -38,12 +38,13 @@ GENERICOS = [
     r"ssvv est[aá]veis",
 ]
 DE_VALOR = ["bem", "mal", "muito", "pouco"]
+TEMPERATURA = r"((?:3\d|4[0-4])(?:[.,]\d)?)(?!\d)"
 VITAIS = [
-    (r"\b(pa|press[aã]o arterial)\b", r"\d+\s*(x|/|por)\s*\d+", "Pressão arterial"),
-    (r"\b(fc|frequ[eê]ncia card[ií]aca)\b", r"\d+", "Frequência cardíaca"),
-    (r"\b(fr|frequ[eê]ncia respirat[oó]ria)\b", r"\d+", "Frequência respiratória"),
-    (r"\b(spo2|sato2|satura[cç][aã]o)\b", r"\d+\s*%", "Saturação"),
-    (r"\b(temperatura|tax|afebril|febril|febre)\b", r"\b3[4-9]([.,]\d)?\b", "Temperatura"),
+    (r"\bpa\b|press[aã]o( arterial)?", r"(\d+)\s*(?:x|/|por)\s*(\d+)", "Pressão arterial"),
+    (r"\bfc\b|frequ[eê]ncia card[ií]aca", r"(\d+)", "Frequência cardíaca"),
+    (r"\bfr\b|frequ[eê]ncia respirat[oó]ria", r"(\d+)", "Frequência respiratória"),
+    (r"\b(spo2|sato2|satur\w*)", r"(\d+)", "Saturação"),
+    (r"\b(temperatura|tax|afebril|febril|febre)\b", TEMPERATURA, "Temperatura"),
 ]
 NUMERO = re.compile(r"(?<![a-z0-9])\d+(?:[.,]\d+)?")
 AUDIO = "AUDIO-DITADO"
@@ -100,6 +101,18 @@ def numeros(texto: str) -> set[str]:
     return {n.replace(",", ".") for n in NUMERO.findall(normalizar(texto))}
 
 
+def medidas(texto: str) -> set[tuple[str, str]]:
+    texto = normalizar(texto)
+    achados = set()
+    for termo, valor, nome in VITAIS:
+        for termo_achado in re.finditer(termo, texto):
+            resto = texto[termo_achado.end() :]
+            valor_achado = re.match(rf"[^\d.,;\n]{{0,12}}?{valor}", resto)
+            if valor_achado:
+                achados.add((nome, "/".join(valor_achado.groups()).replace(",", ".")))
+    return achados
+
+
 def secao_valida(p: Paciente, secao: dict, ditado: str) -> str:
     texto = secao["texto"].strip()
     if not texto:
@@ -119,17 +132,18 @@ def secao_valida(p: Paciente, secao: dict, ditado: str) -> str:
     )
     if not validas or not numeros(texto) <= numeros(origem):
         return ""
+    if not medidas(texto) <= medidas(origem):
+        return ""
     return texto
 
 
 def vitais_sem_valor(texto: str) -> list[str]:
-    lista = []
-    for termo, valor, nome in VITAIS:
-        for achado in re.finditer(termo, texto):
-            if not re.search(valor, texto[achado.end() : achado.end() + 30]):
-                lista.append(f"{nome} sem valor (o Cofen pede valores exatos)")
-                break
-    return lista
+    medidos = {nome for nome, _ in medidas(texto)}
+    return [
+        f"{nome} sem valor (o Cofen pede valores exatos)"
+        for termo, _, nome in VITAIS
+        if re.search(termo, texto) and nome not in medidos
+    ]
 
 
 def faltas(secoes: dict[str, str], texto: str) -> list[str]:
