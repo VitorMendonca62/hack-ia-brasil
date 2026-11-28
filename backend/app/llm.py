@@ -1,9 +1,14 @@
 from functools import lru_cache
+from typing import TypeVar
 
 import openai
+from langchain_core.exceptions import OutputParserException
 from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, ValidationError
 
 from app import config
+
+T = TypeVar("T", bound=BaseModel)
 
 
 class LLMIndisponivel(Exception):
@@ -35,3 +40,13 @@ def traduzir_erro(exc: openai.APIError) -> LLMIndisponivel:
     if isinstance(exc, openai.APITimeoutError):
         return LLMIndisponivel(504, "Provedor de LLM não respondeu a tempo")
     return LLMIndisponivel(502, "Erro no provedor de LLM")
+
+
+async def gerar_json_async(prompt: str, schema: type[T]) -> T:
+    estruturado = get_llm().with_structured_output(schema)
+    try:
+        return await estruturado.ainvoke(prompt)
+    except openai.APIError as exc:
+        raise traduzir_erro(exc) from exc
+    except (ValidationError, OutputParserException) as exc:
+        raise LLMIndisponivel(502, "Resposta inválida do modelo") from exc
