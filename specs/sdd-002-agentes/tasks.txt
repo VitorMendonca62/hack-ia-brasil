@@ -1,0 +1,61 @@
+TASK 002: Endpoint dos 4 agentes (B2)
+
+OBJETIVO
+Portar os agentes para backend/app/ e expor POST /pacientes/{id}/agentes/{agente}, que lê o
+prontuário inteiro do paciente, pede achados ao modelo e devolve só os achados com fonte válida.
+
+CONTEXTO ATUAL
+- O agentes.py antigo se perdeu no merge do PR #5. Referência: `git show 312191e:backend/agentes.py`
+  (usa imports sem `app.`, `ErroLLM` e o `gerar_json_async` antigo, que não existem mais).
+- backend/app/llm.py tem `get_llm()`, `traduzir_erro(exc)` e `LLMIndisponivel`. Falta `gerar_json_async`.
+- backend/app/prompts.py tem `carregar_prompt(nome)`, que lê backend/prompts/<nome>.md.
+- backend/prompts/ já tem clinico.md, enfermagem.md, farmacia.md, nutricao.md e comum.md.
+- backend/app/prontuario.py expõe `paciente`, `registros` e `trecho_existe`; `paciente()` já dá 404
+  para paciente inexistente.
+- backend/app/contrato.py tem `Achado`, `Fonte`, `Gravidade` e `NomeAgente`.
+- backend/app/main.py (dono: A) já trata `LLMIndisponivel` como 502/503/504.
+
+ESCOPO
+1. gerar_json_async (backend/app/llm.py)
+   - `gerar_json_async(prompt: str, schema: type[BaseModel]) -> BaseModel`, em cima do `get_llm()`
+     com saída estruturada (`with_structured_output(schema)`), usando `ainvoke`.
+   - Erros da OpenAI viram `LLMIndisponivel` via `traduzir_erro`.
+
+2. Endpoint (novo arquivo backend/app/agentes.py, com um `APIRouter`)
+   1. Busca os registros com `registros(paciente_id)`, ignorando os de tipo `passagem`.
+   2. Formata cada registro numa linha: `[PR-3 | prescricao | Dia 3 11:30 | Dr. Ricardo Lima] texto`.
+   3. Monta o prompt: o arquivo do agente em `prompts/` + as regras comuns (`comum.md`) + os registros.
+      Incluir um cabeçalho do paciente (idade, motivo da internação, dia de internação), como no
+      agentes.py antigo.
+   4. Chama `gerar_json_async` com o schema de uma lista de achados embrulhada num modelo
+      (`{achados: [AchadoModelo]}`), sem `id` e sem `agente` (o modelo não gera nenhum dos dois).
+   5. Para cada fonte, confere com `trecho_existe`. Remove as fontes inválidas (e as repetidas) e
+      descarta o achado que ficar sem nenhuma.
+   6. Gera os ids no código (`farmacia-1`, `farmacia-2`...), em sequência só entre os que ficaram.
+   7. Devolve `{agente, achados, descartados}`.
+   8. 404 se o agente não for um dos 4 (`clinico`, `enfermagem`, `farmacia`, `nutricao`), antes de
+      chamar o modelo.
+   - Limite de 3 achados por agente aplicado também no código (corta o excedente).
+
+3. Registro do router (backend/app/main.py — dono: A)
+   - `app.include_router(agentes.router)`. Pedir ao A ou combinar no grupo.
+
+4. Testes (backend/tests/test_agentes.py)
+   - Nenhum teste chama a OpenAI: monkeypatch de `gerar_json_async` devolvendo achados fixos.
+   - Cobrir: formato da linha; registro `passagem` fora do prompt; fonte inválida removida;
+     achado sem fonte descartado e contado em `descartados`; ids gerados em sequência;
+     agente inexistente -> 404; paciente inexistente -> 404; `LLMIndisponivel` -> status do main.
+
+FORA DO ESCOPO
+- Cache de demo e `DEMO_CACHE` (B4).
+- Ajuste dos prompts dos agentes (só se a validação no leito 3/5 falhar, e sem citar o gabarito).
+- Orquestração no front (`revisao.ts`, B3) e síntese (C).
+- Mudanças no contrato v1.
+
+CRITÉRIOS DE ACEITE
+- `POST /pacientes/leito3/agentes/farmacia` devolve `{agente, achados, descartados}` com achados
+  no formato do contrato, todos com pelo menos uma fonte que passa em `trecho_existe`.
+- `POST /pacientes/leito3/agentes/xyz` -> 404 sem chamar o modelo.
+- Sem OPENAI_API_KEY, o endpoint responde 503 e a API continua de pé.
+- Nenhum prompt menciona os riscos do gabarito (insulina, jejum, creatinina, clonazepam, endoscopia...).
+- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam sem internet.
