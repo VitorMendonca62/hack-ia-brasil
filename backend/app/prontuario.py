@@ -1,9 +1,11 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
-from app.contrato import NovoRegistro, Paciente, Prontuario, Registro
+from app import enfermeiros
+from app.contrato import Fonte, NovoRegistro, Paciente, PedidoAssinar, Prontuario, Registro
 
 PASTA_DADOS = Path(__file__).resolve().parents[2] / "data" / "pacientes"
 PREFIXOS = {
@@ -83,6 +85,38 @@ def trecho_existe(paciente_id: str, registro_id: str, trecho: str) -> bool:
     return registro is not None and normalizar(trecho) in normalizar(registro.texto)
 
 
+def fontes_validas(paciente_id: str, fontes, transcricao: str = "") -> list[Fonte]:
+    validas = []
+    for f in fontes:
+        fonte = f if isinstance(f, Fonte) else Fonte(**f)
+        if fonte.registro_id.startswith("AUDIO-"):
+            ok = bool(fonte.trecho.strip()) and normalizar(fonte.trecho) in normalizar(transcricao)
+        else:
+            ok = trecho_existe(paciente_id, fonte.registro_id, fonte.trecho)
+        if ok and fonte not in validas:
+            validas.append(fonte)
+    return validas
+
+
+def substituir_rascunho_passagem(paciente_id: str, registro: NovoRegistro | dict) -> Registro:
+    for r in list(registros(paciente_id)):
+        if r.tipo == "passagem" and r.status == "rascunho":
+            remover_registro(paciente_id, r.id)
+    return adicionar_registro(paciente_id, registro)
+
+
+def assinar(paciente_id: str, registro_id: str, enfermeiro_id: str) -> Registro:
+    nome = enfermeiros.enfermeiro(enfermeiro_id).nome
+    registro = buscar_registro(paciente_id, registro_id)
+    if registro is None:
+        raise HTTPException(404, f"Registro {registro_id} não encontrado")
+    if registro.status != "rascunho" or registro.tipo not in ("enfermagem", "passagem"):
+        raise HTTPException(409, "Só rascunhos de enfermagem ou de passagem podem ser assinados")
+    registro.status = "assinado"
+    registro.autor = f"Assinado por {nome} às {datetime.now().strftime('%H:%M')}"
+    return registro
+
+
 router = APIRouter()
 
 
@@ -99,6 +133,11 @@ def ver_prontuario(paciente_id: str) -> Prontuario:
 @router.post("/pacientes/{paciente_id}/registros")
 def criar_registro(paciente_id: str, novo: NovoRegistro) -> Registro:
     return adicionar_registro(paciente_id, novo)
+
+
+@router.post("/pacientes/{paciente_id}/registros/{registro_id}/assinar")
+def assinar_registro(paciente_id: str, registro_id: str, pedido: PedidoAssinar) -> Registro:
+    return assinar(paciente_id, registro_id, pedido.enfermeiro_id)
 
 
 carregar()
