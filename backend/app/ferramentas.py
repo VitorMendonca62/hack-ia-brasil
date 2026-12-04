@@ -10,7 +10,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import ToolException, tool
 from pydantic import BaseModel
 
-from app import enfermeiros, prontuario
+from app import enfermeiros, evolucao, prontuario
 from app.contrato import Ponto, Registro
 from app.llm import gerar_json_async
 from app.prompts import ENFERMAGEM, PROMPT_RESUMO
@@ -163,6 +163,25 @@ def registrar_evolucao(
 
 
 @tool(response_format="content_and_artifact")
+async def rascunhar_evolucao(paciente_id: str, config: RunnableConfig):
+    """Rascunha a evolução de enfermagem das últimas 24 horas, por sistemas, a partir do ditado."""
+    sessao = _sessao(config)
+    paciente_id, erro = resolver_paciente(paciente_id)
+    if erro:
+        return erro, None
+    try:
+        registro, lista = await evolucao.rascunhar(
+            paciente_id, sessao.get("enfermeiro_id", ""), sessao.get("transcricao") or ""
+        )
+    except (ValueError, HTTPException) as exc:
+        return f"Não foi possível rascunhar a evolução: {_motivo(exc)}", None
+    texto = f"Rascunhou {registro.id} em rascunho."
+    if lista:
+        texto += " Faltou registrar: " + "; ".join(lista) + "."
+    return texto, registro
+
+
+@tool(response_format="content_and_artifact")
 async def resumir_paciente(paciente_id: str, config: RunnableConfig) -> tuple[str, dict | None]:
     """Resume um paciente (id, leito ou nome falado), cada ponto com a fonte no prontuário."""
     paciente_id, erro = resolver_paciente(paciente_id)
@@ -233,6 +252,7 @@ FERRAMENTAS = [
     listar_pacientes,
     ler_prontuario,
     registrar_evolucao,
+    rascunhar_evolucao,
     resumir_paciente,
     listar_enfermeiros,
     preparar_passagem,

@@ -7,6 +7,7 @@ Projeto do Hack IA Brasil, track Saúde. **Repasse** é o nome do produto na tel
 **A solução.** Um assistente de voz para o enfermeiro, ligado ao prontuário:
 
 1. **Evolução por voz.** O enfermeiro dita à beira do leito, e o registro entra no prontuário como rascunho para ele conferir e assinar.
+   Se ele pedir "a evolução do dia", o agente monta a **evolução de enfermagem das 24h por sistemas** (Cofen 514/2016), juntando o ditado com os registros de ontem e de hoje, e diz o que faltou registrar (sistema sem dado, sinal vital sem valor, termos como "normotenso").
 2. **Resumo sob demanda.** "Como está o leito 3?" devolve um resumo curto, em que cada ponto cita o trecho do prontuário de onde saiu.
 3. **Passagem de plantão.** Quem sai grava a passagem falando dos pacientes. O sistema escreve uma nota I-PASS por paciente, juntando o áudio com o prontuário, e entrega para quem assume, que dá ciente. Os pacientes que não foram citados na fala aparecem marcados como "não mencionado no áudio".
 
@@ -188,6 +189,7 @@ backend/app/
 ├── assistente.py   agente LangGraph (create_react_agent) que decide quais tools chamar
 ├── ferramentas.py  tools do prontuário: listar, ler, registrar evolução, resumir, passagem
 ├── passagem.py     nota I-PASS por paciente, entrega, caixa de entrada e ciente
+├── evolucao.py     evolução de enfermagem das 24h por sistemas e a checagem do que faltou
 └── prompts.py      carrega backend/prompts/*.md
 backend/prompts/    assistente.md, resumo.md, passagem.md, enfermagem.md (critérios)
 data/               pacientes/*.json, enfermeiros.json (fictícios), audio/ (falas gravadas pelo time)

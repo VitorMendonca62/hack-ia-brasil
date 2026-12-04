@@ -77,7 +77,7 @@ def _serializar(artifact) -> str:
 
 def montar_resposta(mensagens: list, transcricao: str) -> RespostaVoz:
     saidas = {m.tool_call_id: m for m in mensagens if isinstance(m, ToolMessage)}
-    acoes, registros, fontes, passagem = [], [], [], None
+    acoes, registros, fontes, faltas, passagem = [], [], [], [], None
     for m in mensagens:
         if not isinstance(m, AIMessage):
             continue
@@ -92,6 +92,8 @@ def montar_resposta(mensagens: list, transcricao: str) -> RespostaVoz:
             )
             if isinstance(artifact, Registro):
                 registros.append(artifact)
+                if "Faltou registrar:" in saida.content:
+                    faltas.append(saida.content.split("Faltou registrar:", 1)[1].strip())
             elif isinstance(artifact, Passagem):
                 passagem = artifact
             elif isinstance(artifact, dict):
@@ -101,9 +103,13 @@ def montar_resposta(mensagens: list, transcricao: str) -> RespostaVoz:
                             fontes.append(Fonte(**f.model_dump()))
     finais = [m for m in mensagens if isinstance(m, AIMessage) and not m.tool_calls]
     resposta = finais[-1].content if finais else ""
+    resposta = resposta if isinstance(resposta, str) else str(resposta)
+    for falta in faltas:
+        if "faltou registrar" not in resposta.lower():
+            resposta = f"{resposta} Faltou registrar: {falta}".strip()
     return RespostaVoz(
         transcricao=transcricao,
-        resposta=resposta if isinstance(resposta, str) else str(resposta),
+        resposta=resposta,
         acoes=acoes,
         fontes=fontes,
         registros=registros,
